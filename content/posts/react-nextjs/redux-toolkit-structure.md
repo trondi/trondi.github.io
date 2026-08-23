@@ -1,13 +1,14 @@
 ---
 title: "Redux Toolkit — 내가 정리한 표준 폴더 구조"
 date: "2026-05-16"
-summary: "Redux Toolkit + Next.js + redux-persist 환경에서 store/slice/selector/hook을 어떻게 나눠야 안전한지, 실제 프로젝트를 운영하며 정리한 표준 구조."
+summary: "Redux Toolkit + Next.js + redux-persist 환경에서 store/slice/selector/hook을 어떻게 나누고, selector 메모이제이션을 어디까지 걸어야 하는지 실제 프로젝트를 운영하며 정리한 표준 구조."
 category: "React / Next.js"
 tags:
   - Redux
   - Redux Toolkit
   - Next.js
   - redux-persist
+  - Reselect
   - State Management
 featured: false
 ---
@@ -53,6 +54,7 @@ app/hooks/
 - **selector도 한 폴더에 모은다.** 폴더명은 `selectors/`(복수), 파일명도 `xxxSelectors.ts`(복수).
 - **typed hooks는 `app/hooks/reduxHooks.ts` 한 곳에서만 정의한다.**
 - **selector → hook 변환은 `createStateHook` 같은 헬퍼로 자동화한다.**
+- **파생 값을 만드는 selector는 `createSelector`로 감싼다.** 단순 접근은 그냥 둔다.
 
 이 다섯 가지가 흔들리기 시작하면 store가 두 개 만들어진다거나, selector 위치가 사람마다 달라진다거나, persist에서 무엇이 저장되는지 아무도 모르는 상태가 된다. 다음 글에서 실제로 본다.
 
@@ -124,6 +126,14 @@ export type AppThunk<R = void> = ThunkAction<R, RootState, unknown, Action<strin
 **logger는 개발 환경에서만 켠다.** production에서 매 액션마다 console.log를 호출하면 성능에 영향이 있다. 같은 이유로 `devTools`도 production에서 끈다.
 
 **`RootState`/`AppDispatch`도 같은 파일에서 export한다.** 이 타입을 다른 파일(예: `RootReducer.ts`)에서 export하면 컴포넌트가 store 인스턴스는 A에서, 타입은 B에서 가져오는 분리 상태가 만들어진다. 다음 글에서 이게 어떻게 무너지는지 보겠다.
+
+### persist 범위는 따로 정리했다
+
+`blacklist`와 `whitelist` 중 무엇을 쓸지, 왜 최상위 키만 걸러지는지, slice 구조가 바뀌었을 때 `version`과 `migrate`를 어떻게 다루는지, 로그아웃 때 `purge()`와 PURGE 핸들러를 어떻게 짝지을지는 분량이 꽤 돼서 별도 글로 뺐다.
+
+→ [redux-persist — 저장 범위, 스키마 마이그레이션, 그리고 purge](/posts/react-nextjs/redux-persist-scope-and-migration)
+
+이 글의 범위에서 지킬 것 하나만 옮기면, **persist 대상은 blacklist든 whitelist든 반드시 명시한다.** 둘 다 없으면 모든 slice가 저장된다.
 
 ---
 
@@ -229,6 +239,116 @@ selector를 selectors 폴더가 아니라 store 루트에 두거나, 어떤 건 
 
 ---
 
+## 메모이제이션 — selector가 파생 값을 만들 때
+
+폴더 구조를 아무리 잘 잡아도 리렌더가 새면 소용이 없다. 그리고 그게 새기 시작하는 지점은 정해져 있다.
+
+`useSelector`는 이전 결과와 새 결과를 **`Object.is`로** 비교한다. 다르면 리렌더한다. 즉 selector가 호출될 때마다 새 참조를 만들어 반환하면, 값이 실질적으로 안 바뀌었어도 매번 리렌더된다.
+
+### 지금까지의 selector가 안전한 이유
+
+위에서 쓴 selector들은 전부 state 안에 이미 있는 값을 그대로 꺼낸다.
+
+```typescript
+isOpen: (state: RootState) => state.modal.isOpen,
+subModal: (state: RootState) => state.modal.subModal,
+```
+
+`state.modal.subModal`은 객체지만 **새로 만든 객체가 아니다.** state에 저장된 그 참조를 그대로 반환한다. 그래서 modal이 바뀌지 않는 한 매번 같은 참조고, 비교가 통과한다. `getConfigValue`도 마찬가지다 — `.find()`는 배열 안에 이미 있는 원소를 돌려주는 것이라 새 참조를 만들지 않는다.
+
+**선이 그어지는 곳은 파생 값을 계산하기 시작할 때다.**
+
+```typescript
+// ❌ 호출할 때마다 새 배열
+runningClusters: (state: RootState) =>
+  state.clusterInfo.clusters.filter((c) => c.status === 'running'),
+
+// ❌ 호출할 때마다 새 객체
+modalHeader: (state: RootState) => ({
+  type: state.modal.modalType,
+  text: state.modal.btnText,
+}),
+```
+
+`filter`, `map`, `slice`, 객체 리터럴, 배열 리터럴 — 전부 새 참조다. 이런 selector를 구독한 컴포넌트는 **store에 어떤 액션이 dispatch되든 리렌더된다.** 관련 없는 sidebar 토글에도 테이블이 다시 그려진다는 뜻이다.
+
+react-redux는 개발 모드에서 이걸 감지해 “selector returned a different result when called with the same parameters” 경고를 띄운다. 이 경고가 콘솔에 보이면 십중팔구 위 패턴이다.
+
+### createSelector로 감싼다
+
+`createSelector`는 RTK에 이미 포함되어 있다. 따로 설치할 필요 없다.
+
+```typescript
+// app/store/selectors/clusterInfoSelectors.ts
+import { createSelector } from '@reduxjs/toolkit';
+import { RootState } from '@store/index';
+
+const selectClusters = (state: RootState) => state.clusterInfo.clusters;
+
+export const clusterInfoSelectors = {
+  clusters: selectClusters,
+
+  runningClusters: createSelector([selectClusters], (clusters) =>
+    clusters.filter((c) => c.status === 'running'),
+  ),
+};
+```
+
+입력(`selectClusters`)의 결과가 그대로면 계산을 건너뛰고 **이전 배열 참조를 그대로 반환한다.** 그래서 `Object.is` 비교가 통과하고 리렌더가 안 난다.
+
+### 파라미터가 있는 selector
+
+앞에서 selector factory를 이렇게 썼다.
+
+```typescript
+getConfigValue: (key: string) => (state: RootState) => { ... }
+```
+
+이 형태는 **메모이제이션을 붙일 수 없다.** 호출할 때마다 새 selector 함수가 만들어지니까, 캐시를 걸어둘 대상 자체가 매번 새것이다. 파생 계산이 없는 지금은 문제가 없지만, 계산이 들어가는 순간 막힌다.
+
+메모이제이션이 필요하면 인자를 **두 번째 파라미터로** 받는 형태로 바꾼다.
+
+```typescript
+getConfigValue: createSelector(
+  [(state: RootState) => state.config.configs, (_state: RootState, key: string) => key],
+  (configs, key) => configs?.find((c) => c.key === key)?.value,
+),
+```
+
+호출부도 따라 바뀐다.
+
+```typescript
+const path = useAppSelector((state) =>
+  configSelectors.getConfigValue(state, CONFIG_KEY.IMG_LOAD_PATH),
+);
+```
+
+여기서 버전을 확인하고 넘어가야 한다. **reselect 4까지는 캐시 크기가 1이었다.** 두 컴포넌트가 서로 다른 key로 같은 selector를 부르면 서로의 캐시를 계속 무효화해서, 메모이제이션이 있으나 마나가 됐다. 그래서 컴포넌트마다 `useMemo`로 selector 인스턴스를 따로 만드는 패턴이 필요했다.
+
+**reselect 5(RTK 2.x에 포함)부터는 기본 memoize가 `weakMapMemoize`로 바뀌어서 이 문제가 없다.** 인자별로 캐시가 유지된다. 오래된 블로그 글을 보고 `useMemo` 래핑을 그대로 따라 하기 전에 `node_modules/reselect/package.json`부터 확인하는 게 낫다.
+
+### 꼭 새 객체를 반환해야 한다면
+
+여러 필드를 한 번에 꺼내야 해서 객체를 만들 수밖에 없다면, 비교 함수를 바꾼다.
+
+```typescript
+import { shallowEqual } from 'react-redux';
+
+const { type, text } = useAppSelector(modalSelectors.modalHeader, shallowEqual);
+```
+
+`shallowEqual`은 한 겹 얕은 비교를 하므로, 새 객체라도 필드 값이 같으면 리렌더하지 않는다.
+
+### 어디까지 할 것인가
+
+전부 `createSelector`로 감쌀 필요는 없다. 단순 접근 selector에 씌우면 메모이제이션 오버헤드만 늘고 얻는 게 없다. 내가 쓰는 기준은 이렇다.
+
+- **state의 기존 값을 그대로 꺼낸다** → 그냥 함수. `createSelector` 불필요.
+- **파생 값을 계산한다(filter/map/객체 생성)** → `createSelector`.
+- **파생 값인데 인자가 필요하다** → 인자를 두 번째 파라미터로 받는 `createSelector`.
+
+---
+
 ## typed hooks — `reduxHooks.ts`
 
 `useDispatch`/`useSelector`는 호출할 때마다 타입을 지정해야 한다. 한 파일에서 typed 버전을 만들어두고 그것만 쓴다.
@@ -301,7 +421,22 @@ const { isOpen, modalType, btnText } = useModalState();
 2. selectors 객체에 selector를 동적으로 추가/제거하면 안 된다. **React Hooks 규칙**에 어긋난다 — 매 렌더에서 같은 순서로 같은 개수의 hook이 호출되어야 한다.
 3. **사용하지 않는 selector까지 구독하게 된다.** `useModalState`를 호출하면 modal 상태의 모든 필드가 구독된다. 한 필드만 필요한 경우엔 `useAppSelector(modalSelectors.isOpen)` 같이 직접 selector를 쓰는 게 리렌더 측면에서 더 낫다.
 
-3번이 실무에서 가장 신경 쓰이는 부분이다. 다음 글에서 이 패턴을 어떻게 평가했는지 다시 본다.
+4. **반환 객체는 매 렌더마다 새 참조다.** `Object.fromEntries`가 렌더할 때마다 새 객체를 만든다. 리렌더 자체는 안쪽의 `useAppSelector`들이 각각 판단하니까 문제가 없지만, **반환값을 통째로 의존성 배열에 넣으면 무한 루프가 난다.**
+
+```tsx
+const modalState = useModalState();
+
+// ❌ modalState가 매 렌더 새 객체라 effect가 끝없이 재실행된다
+useEffect(() => { ... }, [modalState]);
+
+// ✅ 필요한 필드만 꺼내서 넣는다
+const { isOpen, modalType } = useModalState();
+useEffect(() => { ... }, [isOpen, modalType]);
+```
+
+이 hook은 destructuring해서 쓰는 걸 전제로 만든 것이다. 객체째로 넘기거나 들고 다니지 않는다.
+
+3번과 4번이 실무에서 가장 신경 쓰이는 부분이다. 다음 글에서 이 패턴을 어떻게 평가했는지 다시 본다.
 
 ---
 
@@ -358,8 +493,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 - [ ] persistConfig의 `blacklist`가 명시되어 있고, UI 일시상태(modal/error/table)가 포함되는가
 - [ ] slice 파일이 모두 `.ts`인가 (JSX 없는데 `.tsx`인 파일은 정리 대상)
 - [ ] selector 파일이 모두 같은 폴더에, 같은 네이밍 규칙(`xxxSelectors.ts`)으로 존재하는가
+- [ ] 파생 값(filter/map/객체 생성)을 만드는 selector가 `createSelector`로 감싸여 있는가
+- [ ] 개발 콘솔에 “selector returned a different result” 경고가 없는가
+- [ ] `createStateHook` 반환값을 통째로 의존성 배열에 넣은 곳이 없는가
 - [ ] typed hooks(`useAppDispatch`, `useAppSelector`)가 한 파일에서만 정의되는가
 - [ ] PURGE를 받아야 하는 slice(모든 일시상태 slice)가 `extraReducers`에 PURGE 핸들러를 가지는가
+- [ ] `persistor.purge()`를 **호출하는 곳**이 실제로 존재하는가 (받는 핸들러만 있고 보내는 쪽이 없으면 그 핸들러도 죽은 코드다)
 - [ ] `serializableCheck`가 전부 `false`가 아니라, redux-persist 액션만 제외하는가
 - [ ] logger와 devTools가 production에서 꺼져 있는가
 
