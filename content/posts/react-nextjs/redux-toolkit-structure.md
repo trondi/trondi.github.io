@@ -131,7 +131,7 @@ export type AppThunk<R = void> = ThunkAction<R, RootState, unknown, Action<strin
 
 `blacklist`와 `whitelist` 중 무엇을 쓸지, 왜 최상위 키만 걸러지는지, slice 구조가 바뀌었을 때 `version`과 `migrate`를 어떻게 다루는지, 로그아웃 때 `purge()`와 PURGE 핸들러를 어떻게 짝지을지는 분량이 꽤 돼서 별도 글로 뺐다.
 
-→ [redux-persist — 저장 범위, 스키마 마이그레이션, 그리고 purge](/posts/react-nextjs/redux-persist-scope-and-migration)
+→ [redux-persist — 저장 범위, 스키마 마이그레이션, 그리고 purge](/posts/redux-persist-scope-and-migration)
 
 이 글의 범위에서 지킬 것 하나만 옮기면, **persist 대상은 blacklist든 whitelist든 반드시 명시한다.** 둘 다 없으면 모든 slice가 저장된다.
 

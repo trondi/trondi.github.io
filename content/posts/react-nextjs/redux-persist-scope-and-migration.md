@@ -18,7 +18,7 @@ redux-persist는 붙이는 데 5분이면 된다. `persistReducer`로 감싸고 
 
 문제는 나중에 온다. 저장되면 안 되는 게 저장되고 있거나, slice 구조를 바꿨는데 **기존 사용자에게만** 깨지거나. 둘 다 개발자 로컬에서는 잘 재현되지 않는다는 공통점이 있다.
 
-이 글은 그 두 가지를 다룬다 — **무엇을 저장할지 정하는 법**과 **저장된 모양이 바뀌었을 때 처리하는 법**. 폴더 구조나 store 설정 전반은 [Redux Toolkit 표준 폴더 구조](/posts/react-nextjs/redux-toolkit-structure)에 따로 정리해뒀다.
+이 글은 그 두 가지를 다룬다 — **무엇을 저장할지 정하는 법**과 **저장된 모양이 바뀌었을 때 처리하는 법**. 폴더 구조나 store 설정 전반은 [Redux Toolkit 표준 폴더 구조](/posts/redux-toolkit-structure)에 따로 정리해뒀다.
 
 참고: [redux-persist](https://github.com/rt2zz/redux-persist) (아래 동작 설명은 v6.0.0 기준으로 소스를 확인했다)
 
@@ -305,5 +305,5 @@ grep -rn "addCase(PURGE" src/    # 받는 쪽
 
 ## 관련 글
 
-- [Redux Toolkit — 내가 정리한 표준 폴더 구조](/posts/react-nextjs/redux-toolkit-structure) — store/slice/selector 배치와 메모이제이션
-- [운영 중인 프로젝트의 Redux 구조를 점검해봤다](/posts/project/redux-structure-audit) — 위 표준으로 실제 프로젝트를 점검한 기록. persist blacklist가 빠져 있어서 일시 상태가 전부 저장되고 있던 사례가 나온다
+- [Redux Toolkit — 내가 정리한 표준 폴더 구조](/posts/redux-toolkit-structure) — store/slice/selector 배치와 메모이제이션
+- [운영 중인 프로젝트의 Redux 구조를 점검해봤다](/posts/redux-structure-audit) — 위 표준으로 실제 프로젝트를 점검한 기록. persist blacklist가 빠져 있어서 일시 상태가 전부 저장되고 있던 사례가 나온다

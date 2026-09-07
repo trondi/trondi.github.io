@@ -14,7 +14,7 @@ featured: true
 
 # 운영 중인 프로젝트의 Redux 구조를 점검해봤다
 
-지난 글([Redux Toolkit — 내가 정리한 표준 폴더 구조](/posts/react-nextjs/redux-toolkit-structure))에서 정리한 베이스라인이 있다. 이번에는 실제로 운영 중인 Next.js 프로젝트의 Redux 구조를 그 기준으로 점검한 기록이다.
+지난 글([Redux Toolkit — 내가 정리한 표준 폴더 구조](/posts/redux-toolkit-structure))에서 정리한 베이스라인이 있다. 이번에는 실제로 운영 중인 Next.js 프로젝트의 Redux 구조를 그 기준으로 점검한 기록이다.
 
 결론부터 말하면, 표준에서 어긋난 항목이 네 개 있었다. 나중에 하나가 더 나와서 결국 다섯 개가 됐다. 그 중 하나는 잠깐 보고도 식은땀이 났던 항목이다 — **store 설정 파일이 두 개로 나뉘어 있어서, store 인스턴스가 두 개 만들어질 수 있는 구조였다.** 더 정확히는, ReduxProvider가 쓰는 store와 컴포넌트들이 타입을 끌어다 쓰는 store가 서로 다른 파일에서 정의되고 있었다.
 
@@ -204,7 +204,7 @@ clusterInfoSlice.tsx → clusterInfoSlice.ts
 const { isOpen, modalType, btnText } = useModalState();
 ```
 
-구현과 장단점은 [표준 구조 글](/posts/react-nextjs/redux-toolkit-structure)의 createStateHook 절에 정리해뒀으니 여기서 반복하지 않는다. 이 점검에 필요한 요점 하나만 옮기면, **selectors 객체에 정의된 필드를 전부 구독한다**는 특성이 있다는 것이다.
+구현과 장단점은 [표준 구조 글](/posts/redux-toolkit-structure)의 createStateHook 절에 정리해뒀으니 여기서 반복하지 않는다. 이 점검에 필요한 요점 하나만 옮기면, **selectors 객체에 정의된 필드를 전부 구독한다**는 특성이 있다는 것이다.
 
 그래서 점검에서 걸린 건 패턴 자체가 아니라 **어디까지 써도 되는지에 대한 합의가 없다**는 점이었다. 같은 hook을 모달 컨트롤러에서도 쓰고 테이블 row에서도 쓰면, 후자에서는 쓰지도 않는 필드가 바뀔 때마다 리렌더가 쌓인다.
 
@@ -244,7 +244,7 @@ grep -rn "purge()" src/
 
 ### 체크리스트가 절반짜리였다
 
-[표준 구조 글](/posts/react-nextjs/redux-toolkit-structure)에서 내가 넣은 항목은 이거였다.
+[표준 구조 글](/posts/redux-toolkit-structure)에서 내가 넣은 항목은 이거였다.
 
 > PURGE를 받아야 하는 slice(모든 일시상태 slice)가 `extraReducers`에 PURGE 핸들러를 가지는가
 
@@ -252,7 +252,7 @@ grep -rn "purge()" src/
 
 체크리스트에 한 줄이 더 필요했다 — “`persistor.purge()`를 호출하는 곳이 실제로 존재하는가”.
 
-PURGE를 보내는 쪽과 받는 쪽을 어떻게 짝지어야 하는지는 [redux-persist 글](/posts/react-nextjs/redux-persist-scope-and-migration)에 따로 정리했다.
+PURGE를 보내는 쪽과 받는 쪽을 어떻게 짝지어야 하는지는 [redux-persist 글](/posts/redux-persist-scope-and-migration)에 따로 정리했다.
 
 ### 어느 쪽으로 정리할 것인가
 
@@ -349,7 +349,7 @@ export const persistor = persistStore(store);
 
 selector 폴더가 두 군데로 갈린 건 “어디다 둘지” 합의가 없어서다. 어디든 좋다. 한 곳에만 두면 된다.
 
-다음에 새 프로젝트를 시작할 때, 위 [표준 구조 글](/posts/react-nextjs/redux-toolkit-structure)의 체크리스트를 그대로 들고 가서 첫 PR에 적용할 생각이다.
+다음에 새 프로젝트를 시작할 때, 위 [표준 구조 글](/posts/redux-toolkit-structure)의 체크리스트를 그대로 들고 가서 첫 PR에 적용할 생각이다.
 
 ---
 
