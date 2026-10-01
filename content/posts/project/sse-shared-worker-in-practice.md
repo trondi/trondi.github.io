@@ -24,7 +24,7 @@ featured: true
 - **WebSocket**: 양방향 실시간 통신
 - **SSE(Server-Sent Events)**: 서버 → 클라이언트 단방향 스트리밍
 
-알람은 서버에서 클라이언트 방향으로만 흐른다. 클라이언트가 서버에 실시간으로 메시지를 보낼 필요가 없다. 그렇다면 WebSocket은 오버스펙이고, SSE가 적합하다. 폴링은 최신성과 서버 부하 사이에서 균형을 맞추기 어려웠다. (같은 프로젝트에서 클러스터 설치 상태에는 오히려 폴링을 골랐는데, 그 판단 기준은 [Polling, SSE, WebSocket 비교 글](/posts/project/polling-vs-realtime)에 따로 정리했다.)
+알람은 서버에서 클라이언트 방향으로만 흐른다. 클라이언트가 서버에 실시간으로 메시지를 보낼 필요가 없다. 그렇다면 WebSocket은 오버스펙이고, SSE가 적합하다. 폴링은 최신성과 서버 부하 사이에서 균형을 맞추기 어려웠다. (같은 프로젝트에서 클러스터 설치 상태에는 오히려 폴링을 골랐는데, 그 판단 기준은 [Polling, SSE, WebSocket 비교 글](/posts/polling-vs-realtime)에 따로 정리했다.)
 
 SSE로 결정한 이후, 진짜 고민이 시작됐다.
 
@@ -482,7 +482,7 @@ Shared Worker는 DOM API에 접근할 수 없어 localStorage를 직접 읽지 �
 
 ## 참고
 
-- [Polling, SSE, WebSocket — 클러스터 설치 상태에 무엇을 골랐나](/posts/project/polling-vs-realtime)
-- [SSE와 Shared Worker — 실시간 통신의 두 가지 접근](/posts/project/sse-shared-worker)
-- [SSE 알람으로 테이블을 실시간 업데이트하는 법 — SharedWorker + React Query 캐시 전략](/posts/react-nextjs/sse-alarm-table-update)
-- [Next.js에서 SSE와 WebSocket은 Proxy로 처리해도 될까](/posts/react-nextjs/nextjs-proxy-sse-websocket)
+- [Polling, SSE, WebSocket — 클러스터 설치 상태에 무엇을 골랐나](/posts/polling-vs-realtime)
+- [SSE와 Shared Worker — 실시간 통신의 두 가지 접근](/posts/sse-shared-worker)
+- [SSE 알람으로 테이블을 실시간 업데이트하는 법 — SharedWorker + React Query 캐시 전략](/posts/sse-alarm-table-update)
+- [Next.js에서 SSE와 WebSocket은 Proxy로 처리해도 될까](/posts/nextjs-proxy-sse-websocket)
