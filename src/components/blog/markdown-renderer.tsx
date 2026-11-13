@@ -12,7 +12,7 @@ function renderInline(text: string): ReactNode[] {
       return (
         <code
           key={`${part}-${index}`}
-          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[0.92em] text-slate-900 dark:bg-slate-800/80 dark:text-slate-200"
+          className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.92em] text-slate-900 dark:bg-slate-800/80 dark:text-slate-200"
         >
           {part.slice(1, -1)}
         </code>
@@ -137,7 +137,7 @@ type MarkdownRendererProps = {
 
 export function MarkdownRenderer({ blocks }: MarkdownRendererProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 [overflow-wrap:break-word] [word-break:keep-all]">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
           const HeadingTag = `h${block.level}` as keyof JSX.IntrinsicElements;
@@ -145,8 +145,8 @@ export function MarkdownRenderer({ blocks }: MarkdownRendererProps) {
             block.level === 1
               ? "text-3xl font-semibold tracking-tight text-slate-950 dark:text-slate-100"
               : block.level === 2
-                ? "mt-14 text-2xl font-semibold tracking-tight text-slate-950 dark:text-slate-100"
-                : "mt-10 text-xl font-semibold tracking-tight text-slate-950 dark:text-slate-100";
+                ? "!mt-16 text-2xl font-semibold tracking-tight text-slate-950 dark:text-slate-100"
+                : "!mt-10 text-xl font-semibold tracking-tight text-slate-950 dark:text-slate-100";
 
           return (
             <HeadingTag key={`${block.id}-${index}`} id={block.id} className={className}>
