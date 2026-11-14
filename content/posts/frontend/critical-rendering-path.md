@@ -1,7 +1,7 @@
 ---
-title: "Critical Rendering Path — HTML 파싱부터 화면에 픽셀이 찍히기까지"
+title: "Critical Rendering Path: HTML 파싱부터 화면에 픽셀이 찍히기까지"
 date: "2026-04-19"
-summary: "브라우저가 HTML을 받아서 화면에 그리기까지 일어나는 일들 — DOM, CSSOM, Render Tree, Layout, Paint, Composite 단계를 순서대로 정리했다."
+summary: "브라우저가 HTML을 받아서 화면에 그리기까지 거치는 DOM, CSSOM, Render Tree, Layout, Paint, Composite 단계를 순서대로 정리했다."
 category: "Frontend"
 tags:
   - Browser
@@ -32,7 +32,7 @@ HTML 수신
 
 ---
 
-## 1단계 — DOM 생성
+## 1단계: DOM 생성
 
 브라우저는 HTML을 받으면서 바이트 단위로 파싱한다. HTML 스트림을 토큰으로 쪼개고, 토큰을 노드로 변환해 트리 구조(DOM)를 만든다.
 
@@ -53,7 +53,7 @@ HTML 수신
 
 ---
 
-## 2단계 — CSSOM 생성
+## 2단계: CSSOM 생성
 
 HTML 파싱 중 `<link rel="stylesheet">` 또는 `<style>`을 만나면 CSS를 파싱해 CSSOM(CSS Object Model)을 만든다.
 
@@ -74,17 +74,17 @@ CSS는 **렌더링 블로킹 리소스**다. CSSOM이 완성되기 전까지 Ren
 
 ---
 
-## 3단계 — Render Tree
+## 3단계: Render Tree
 
 DOM과 CSSOM을 결합해 실제로 화면에 그려질 노드만 추린 트리를 만든다.
 
 - `display: none` 요소는 Render Tree에 포함되지 않는다.
-- `visibility: hidden` 요소는 포함된다 (공간을 차지하지만 보이지 않음).
+- `visibility: hidden` 요소는 포함된다 (공간은 차지하지만 보이지 않는다).
 - `<head>`, `<script>`, `<meta>` 같은 비시각적 요소는 포함되지 않는다.
 
 ---
 
-## 4단계 — Layout (Reflow)
+## 4단계: Layout (Reflow)
 
 각 노드가 화면에서 어디에, 얼마나 큰 크기로 위치하는지를 계산한다. 브라우저 창 크기, 폰트 크기, 요소 크기 등이 여기서 결정된다.
 
@@ -105,7 +105,7 @@ for (const el of elements) {
 
 ---
 
-## 5단계 — Paint
+## 5단계: Paint
 
 Layout 결과를 바탕으로 각 요소의 시각적 속성(색상, 테두리, 그림자 등)을 레이어에 그린다. 텍스트, 이미지, 배경 등이 이 단계에서 실제 픽셀로 그려진다.
 
@@ -113,7 +113,7 @@ Layout 결과를 바탕으로 각 요소의 시각적 속성(색상, 테두리, 
 
 ---
 
-## 6단계 — Composite
+## 6단계: Composite
 
 여러 레이어를 GPU에서 합성해 최종 화면을 만든다. `transform`과 `opacity`는 Layout과 Paint를 건너뛰고 Composite 단계만 거친다. 이것이 애니메이션에서 `transform`을 쓰는 이유다.
 
@@ -137,10 +137,10 @@ Layout 결과를 바탕으로 각 요소의 시각적 속성(색상, 테두리, 
 
 FCP는 첫 번째 콘텐츠가 화면에 그려지는 시점이다. Critical Rendering Path를 단축하는 것이 목표다.
 
-1. **렌더링 블로킹 CSS 최소화** — 중요한 CSS는 `<style>` 인라인, 나머지는 비동기 로드
-2. **스크립트 defer** — 초기 렌더링에 필요 없는 JS는 파싱 후 실행
-3. **HTML 응답 크기 줄이기** — 첫 화면에 필요한 HTML만 먼저 보내기 (스트리밍)
-4. **폰트 최적화** — `font-display: swap`으로 FOIT 방지
+1. **렌더링 블로킹 CSS 최소화**: 중요한 CSS는 `<style>`에 인라인으로 넣고, 나머지는 비동기로 로드한다
+2. **스크립트 defer**: 초기 렌더링에 필요 없는 JS는 파싱 후에 실행한다
+3. **HTML 응답 크기 줄이기**: 첫 화면에 필요한 HTML만 먼저 보낸다 (스트리밍)
+4. **폰트 최적화**: `font-display: swap`으로 FOIT를 막는다
 
 ```html
 <!-- 크리티컬 CSS는 인라인 -->

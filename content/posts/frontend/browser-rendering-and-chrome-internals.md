@@ -14,7 +14,7 @@ featured: false
 
 # 브라우저 렌더링 파이프라인과 Chrome 동작 원리
 
-웹 페이지는 HTML 파일 하나를 그대로 화면에 붙여서 보여주는 것이 아니다. 브라우저는 HTML, CSS, JavaScript, 이미지, 폰트 같은 리소스를 받아서 내부 자료구조로 바꾸고, 위치를 계산하고, 그릴 순서를 만들고, 픽셀로 변환한 뒤, 여러 레이어를 합쳐 화면에 표시한다.
+웹 페이지는 HTML 파일 하나를 화면에 그대로 붙여서 보여주지 않는다. 브라우저는 HTML, CSS, JavaScript, 이미지, 폰트 같은 리소스를 받아서 내부 자료구조로 바꾼다. 그다음 위치를 계산하고, 그릴 순서를 만들고, 픽셀로 변환한 뒤, 여러 레이어를 합쳐 화면에 표시한다.
 
 이 글은 브라우저 렌더링 과정을 처음 보는 사람도 흐름을 잡을 수 있도록 `DOM`, `CSSOM`, `Render Tree`, `Layout`, `Paint`, `Raster`, `Composite` 순서로 정리한다. 마지막에는 Chrome이 이 일을 어떤 프로세스와 스레드에 나눠 처리하는지도 연결해서 본다.
 
@@ -50,7 +50,7 @@ URL 입력
 
 ## Chrome은 하나의 프로세스가 아니다
 
-Chrome은 하나의 앱처럼 보이지만 내부적으로 여러 프로세스로 나뉜다. 이 구조는 안정성과 보안을 위해 중요하다. 한 탭이 멈춰도 브라우저 전체가 같이 죽지 않게 하고, 사이트 간 격리도 가능하게 한다.
+Chrome은 하나의 앱처럼 보이지만 내부적으로 여러 프로세스로 나뉜다. 이 구조는 안정성과 보안에 중요하다. 이 구조 덕분에 한 탭이 멈춰도 브라우저 전체가 같이 죽지 않고, 사이트 간 격리도 할 수 있다.
 
 대표적인 프로세스는 다음과 같다.
 
@@ -76,7 +76,7 @@ Chrome 공식 문서에서는 브라우저 바깥쪽 UI와 네트워크는 Brows
 5. 서버가 HTML을 응답한다.
 6. HTML 안에서 발견한 CSS, JS, 이미지, 폰트 등을 추가로 요청한다.
 
-Renderer Process는 HTML을 받기 시작하면 파싱을 시작한다. 이때 모든 HTML을 다 받은 뒤 시작하는 것이 아니라, 가능한 경우 스트리밍으로 들어오는 HTML을 읽으면서 DOM을 만들어간다.
+Renderer Process는 HTML을 받기 시작하면 파싱을 시작한다. 이때 모든 HTML을 다 받은 뒤에 시작하지 않는다. 가능한 경우에는 스트리밍으로 들어오는 HTML을 읽으면서 DOM을 만들어간다.
 
 Chrome에는 `preload scanner`도 있다. HTML 파서가 DOM을 만드는 동안, 별도 스캐너가 `<link>`, `<img>`, `<script>` 같은 리소스를 미리 발견해서 네트워크 요청을 앞당긴다. 참고: [Chrome for Developers - Subresource loading](https://developer.chrome.com/blog/inside-browser-part3#subresource_loading)
 
@@ -134,27 +134,27 @@ CSS는 보통 렌더링을 막는 리소스다. CSSOM이 없으면 브라우저�
 <link rel="stylesheet" href="/styles.css">
 ```
 
-위 스타일시트가 늦게 도착하면 첫 화면 렌더링도 늦어질 수 있다. 그래서 첫 화면에 필요한 CSS를 줄이고, 필요 없는 CSS를 늦게 로드하는 최적화가 의미를 가진다.
+위 스타일시트가 늦게 도착하면 첫 화면 렌더링도 늦어질 수 있다. 그래서 첫 화면에 필요한 CSS를 줄이고, 필요 없는 CSS를 늦게 로드하는 최적화가 의미가 있다.
 
 ---
 
 ## 4단계: JavaScript는 파싱을 멈출 수 있다
 
-HTML 파서가 일반 `<script>` 태그를 만나면 기본적으로 HTML 파싱을 멈추고 JavaScript를 다운로드, 파싱, 실행한다.
+HTML 파서가 일반 `<script>` 태그를 만나면 기본적으로 HTML 파싱을 멈추고 JavaScript를 다운로드하고 파싱해서 실행한다.
 
 ```html
 <script src="/app.js"></script>
 ```
 
-이유는 JavaScript가 DOM 구조를 바꿀 수 있기 때문이다.
+JavaScript가 DOM 구조를 바꿀 수 있기 때문이다.
 
 ```js
 document.body.innerHTML = "<main>Changed</main>";
 ```
 
-브라우저 입장에서는 JS 실행 전후의 문서 구조가 달라질 수 있으므로, 스크립트 실행이 끝나기 전까지 다음 HTML을 안전하게 파싱하기 어렵다.
+브라우저 입장에서는 JS를 실행하기 전과 후의 문서 구조가 달라질 수 있다. 그래서 스크립트 실행이 끝나기 전까지는 다음 HTML을 안전하게 파싱하기 어렵다.
 
-이를 줄이기 위해 `defer`와 `async`를 사용한다.
+이렇게 파싱이 멈추는 일을 줄이려고 `defer`와 `async`를 쓴다.
 
 ```html
 <script src="/app.js" defer></script>
@@ -211,7 +211,7 @@ font-weight: bold
 
 스타일 계산이 끝나면 브라우저는 실제 화면에 필요한 트리를 만든다. 문서마다 용어를 조금 다르게 설명할 수 있지만, 입문 단계에서는 `DOM + CSSOM → 실제로 그릴 노드 트리`라고 이해하면 된다.
 
-중요한 점은 DOM에 있는 모든 노드가 화면용 트리에 들어가지는 않는다는 것이다.
+DOM에 있는 모든 노드가 화면용 트리에 들어가지는 않는다는 점이 중요하다.
 
 ```html
 <body>
@@ -257,13 +257,13 @@ margin 포함 배치
 텍스트 줄바꿈 위치
 ```
 
-Layout이 어려운 이유는 하나의 요소 크기가 주변 요소에 영향을 줄 수 있기 때문이다. 텍스트가 한 줄에서 두 줄로 바뀌면 요소의 높이가 바뀌고, 그 아래 요소의 위치도 바뀐다.
+Layout이 어려운 건 한 요소의 크기가 주변 요소에 영향을 줄 수 있어서다. 텍스트가 한 줄에서 두 줄로 바뀌면 요소의 높이가 바뀌고, 그 아래 요소의 위치도 바뀐다.
 
 ```js
 title.textContent = "아주 긴 제목 아주 긴 제목 아주 긴 제목";
 ```
 
-이 코드는 단순히 텍스트만 바꾸는 것처럼 보이지만, 줄바꿈과 높이가 바뀌면 Layout이 다시 필요할 수 있다. 예전에는 이런 재계산을 흔히 `Reflow`라고 불렀고, DevTools에서는 주로 `Layout`이라는 이름으로 보인다.
+이 코드는 단순히 텍스트만 바꾸는 것처럼 보이지만, 줄바꿈과 높이가 바뀌면 Layout이 다시 필요할 수 있다. 예전에는 이런 재계산을 흔히 `Reflow`라고 불렀다. DevTools에서는 주로 `Layout`이라는 이름으로 보인다.
 
 ---
 
@@ -289,7 +289,7 @@ Layout이 끝나면 브라우저는 각 요소를 어떤 순서로 어떻게 그
 4. 텍스트를 그린다
 ```
 
-Paint는 단순히 “색칠”만 의미하지 않는다. `z-index`, 쌓임 맥락, 배경, 테두리, 텍스트, 이미지, 그림자, 필터 등 시각적 표현 순서를 결정하는 작업이다.
+Paint는 단순히 “색칠”만 의미하지 않는다. `z-index`, 쌓임 맥락, 배경, 테두리, 텍스트, 이미지, 그림자, 필터 같은 시각적 표현의 순서를 정하는 작업이다.
 
 Chrome 공식 문서에서는 Paint 단계에서 Main Thread가 Layout Tree를 순회하며 “background first, then text, then rectangle” 같은 paint record를 만든다고 설명한다. 참고 이미지: [Chrome for Developers - Paint](https://developer.chrome.com/blog/inside-browser-part3#paint)
 
@@ -316,7 +316,7 @@ Layer 4: 애니메이션 중인 모달
 - `will-change`로 브라우저에 힌트를 준 요소
 - 비디오, canvas처럼 별도 처리가 필요한 요소
 
-하지만 레이어가 많다고 무조건 빠른 것은 아니다. 레이어마다 메모리가 필요하고, 합성 비용도 늘어난다. `will-change`를 모든 요소에 붙이는 방식은 오히려 성능을 망칠 수 있다.
+하지만 레이어가 많다고 무조건 빨라지지는 않는다. 레이어마다 메모리가 필요하고, 합성 비용도 늘어난다. `will-change`를 모든 요소에 붙이는 방식은 오히려 성능을 망칠 수 있다.
 
 ```css
 /* 필요한 요소에만 제한적으로 사용 */
@@ -377,7 +377,7 @@ Chrome은 큰 레이어를 한 번에 래스터화하지 않고 여러 타일로
 
 이 단계에서는 각 레이어의 위치, 크기, 투명도, 변형, 겹침 순서를 고려해서 하나의 프레임을 만든다. Chrome에서는 이 일을 Renderer Process 안의 Compositor Thread와 GPU Process가 함께 처리한다.
 
-Composite가 중요한 이유는 일부 변경이 Main Thread의 Layout/Paint를 거치지 않고 처리될 수 있기 때문이다.
+Composite가 중요한 건 일부 변경은 Main Thread의 Layout/Paint를 거치지 않고도 처리될 수 있어서다.
 
 ```css
 .box {
@@ -470,11 +470,11 @@ Chrome 공식 문서의 Renderer Process 그림은 이 구조를 이해하는 �
 
 ## 스크롤이 JavaScript보다 부드러울 수 있는 이유
 
-Chrome에서 스크롤은 경우에 따라 Compositor Thread에서 Main Thread와 독립적으로 처리될 수 있다. 이미 레이어가 래스터화되어 있다면, 스크롤은 새 Layout을 계산하는 것이 아니라 어떤 타일과 레이어를 어느 위치에 합성할지 바꾸는 작업에 가깝다.
+Chrome에서 스크롤은 경우에 따라 Compositor Thread에서 Main Thread와 독립적으로 처리될 수 있다. 이미 레이어가 래스터화되어 있다면, 스크롤은 새 Layout을 계산하기보다는 어떤 타일과 레이어를 어느 위치에 합성할지 바꾸는 작업에 가깝다.
 
 그래서 Main Thread가 JavaScript 실행으로 바빠도, 단순한 스크롤은 어느 정도 부드럽게 유지될 수 있다.
 
-하지만 모든 스크롤이 항상 독립적으로 처리되는 것은 아니다. 스크롤 영역에 이벤트 리스너가 있고, 브라우저가 JS 실행 결과를 기다려야 한다면 Main Thread가 다시 중요해진다.
+하지만 모든 스크롤이 항상 독립적으로 처리되지는 않는다. 스크롤 영역에 이벤트 리스너가 있고, 브라우저가 JS 실행 결과를 기다려야 한다면 Main Thread가 다시 중요해진다.
 
 ```js
 window.addEventListener("touchstart", (event) => {
@@ -560,7 +560,7 @@ Chrome DevTools에서 렌더링 파이프라인의 흔적을 확인할 수 있�
 
 ## 실무에서 기억할 기준
 
-브라우저 렌더링을 이해하는 목적은 모든 내부 구현을 외우는 것이 아니라, 어떤 코드가 어느 단계에 부담을 주는지 판단하는 것이다.
+브라우저 렌더링을 이해하는 목적은 모든 내부 구현을 외우는 데 있지 않다. 어떤 코드가 어느 단계에 부담을 주는지 판단하는 데 있다.
 
 - 크기와 위치를 바꾸면 Layout까지 다시 갈 가능성이 높다.
 - 색상, 배경, 그림자만 바꾸면 Layout은 피할 수 있지만 Paint는 필요할 수 있다.
@@ -568,15 +568,15 @@ Chrome DevTools에서 렌더링 파이프라인의 흔적을 확인할 수 있�
 - JavaScript가 Main Thread를 오래 점유하면 렌더링, 입력 처리, 이벤트 실행이 밀릴 수 있다.
 - `will-change`는 필요한 요소에만 짧게 써야 한다.
 - DOM 읽기와 쓰기를 섞어 반복하면 강제 Layout이 발생할 수 있다.
-- DevTools Performance와 Rendering 패널로 추측이 아니라 실제 비용을 확인해야 한다.
+- DevTools Performance와 Rendering 패널로 추측하지 말고 실제 비용을 확인해야 한다.
 
 ---
 
 ## 정리
 
-브라우저는 HTML을 바로 화면에 그리지 않는다. HTML은 DOM이 되고, CSS는 CSSOM이 되며, 두 정보가 결합되어 화면에 필요한 트리가 만들어진다. 그다음 Layout이 위치와 크기를 계산하고, Paint가 그릴 명령을 만들고, Raster가 픽셀로 바꾸며, Composite가 여러 레이어를 합쳐 최종 화면을 만든다.
+브라우저는 HTML을 바로 화면에 그리지 않는다. HTML은 DOM이 되고, CSS는 CSSOM이 된다. 이 두 정보가 결합되어 화면에 필요한 트리가 만들어진다. 그다음 Layout이 위치와 크기를 계산하고, Paint가 그릴 명령을 만든다. Raster가 픽셀로 바꾸고, Composite가 여러 레이어를 합쳐 최종 화면을 만든다.
 
-Chrome은 이 과정을 Browser Process, Renderer Process, GPU Process로 나누고, Renderer Process 안에서도 Main Thread, Compositor Thread, Raster Thread로 역할을 나눈다. 이 구조 때문에 `transform`과 `opacity` 애니메이션이 상대적으로 부드럽고, 반대로 Layout을 자주 건드리는 코드는 쉽게 버벅일 수 있다.
+Chrome은 이 과정을 Browser Process, Renderer Process, GPU Process로 나눈다. Renderer Process 안에서도 Main Thread, Compositor Thread, Raster Thread로 역할을 나눈다. 이 구조 때문에 `transform`과 `opacity` 애니메이션이 상대적으로 부드럽고, 반대로 Layout을 자주 건드리는 코드는 쉽게 버벅일 수 있다.
 
 더 깊게 보고 싶다면 Chrome 공식 시리즈를 읽는 것이 가장 좋다.
 

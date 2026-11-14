@@ -1,5 +1,5 @@
 ---
-title: "Web Vitals — LCP·CLS·INP 측정하고 개선하기"
+title: "Web Vitals: LCP·CLS·INP 측정하고 개선하기"
 date: "2026-04-19"
 summary: "Google이 정의한 Core Web Vitals 세 가지, LCP·CLS·INP가 각각 무엇을 측정하는지, 어떻게 확인하고 어디서 개선할 수 있는지 정리했다."
 category: "Frontend"
@@ -12,15 +12,15 @@ tags:
 featured: false
 ---
 
-# Web Vitals — LCP · CLS · INP
+# Web Vitals: LCP · CLS · INP
 
-Core Web Vitals는 Google이 정의한 사용자 경험 지표 세 가지다. 검색 순위에도 영향을 주지만, 그보다 사용자가 실제로 느끼는 성능을 수치로 표현한다는 점에서 의미가 있다.
+Core Web Vitals는 Google이 정의한 사용자 경험 지표 세 가지다. 검색 순위에도 영향을 준다. 하지만 그보다는 사용자가 실제로 느끼는 성능을 수치로 표현한다는 데 의미가 있다.
 
 ---
 
-## LCP — Largest Contentful Paint
+## LCP: Largest Contentful Paint
 
-**뷰포트에서 가장 큰 콘텐츠가 렌더링되는 시점.**
+**뷰포트에서 가장 큰 콘텐츠가 렌더링되는 시점을 가리킨다.**
 
 "페이지의 주요 내용이 언제 보이기 시작하는가"를 측정한다. 히어로 이미지, 큰 텍스트 블록, 비디오 썸네일 등이 대상이 된다.
 
@@ -63,11 +63,11 @@ Core Web Vitals는 Google이 정의한 사용자 경험 지표 세 가지다. �
 
 ---
 
-## CLS — Cumulative Layout Shift
+## CLS: Cumulative Layout Shift
 
-**페이지 로드 중 예상치 못한 레이아웃 이동의 합산.**
+**페이지가 로드되는 동안 일어난 예상치 못한 레이아웃 이동을 모두 합한 값이다.**
 
-광고가 갑자기 나타나 버튼이 밀리거나, 폰트가 로드되면서 텍스트 위치가 변하는 현상을 수치화한다.
+광고가 갑자기 나타나 버튼이 밀리거나, 폰트가 로드되면서 텍스트 위치가 변하는 현상을 수치로 나타낸다.
 
 | 점수 | 기준 |
 |---|---|
@@ -132,11 +132,11 @@ Core Web Vitals는 Google이 정의한 사용자 경험 지표 세 가지다. �
 
 ---
 
-## INP — Interaction to Next Paint
+## INP: Interaction to Next Paint
 
-**사용자 입력(클릭, 탭, 키보드)에서 다음 화면 업데이트까지의 지연.**
+**사용자 입력(클릭, 탭, 키보드)에서 다음 화면 업데이트까지 걸리는 지연이다.**
 
-2024년 FID(First Input Delay)를 대체했다. FID는 첫 번째 입력만 측정했지만, INP는 페이지 수명 동안의 모든 인터랙션 중 가장 느린 것을 기준으로 한다.
+2024년에 FID(First Input Delay)를 대체했다. FID는 첫 번째 입력만 측정했지만, INP는 페이지 수명 동안 일어난 모든 인터랙션 가운데 가장 느린 것을 기준으로 한다.
 
 | 점수 | 기준 |
 |---|---|
@@ -203,13 +203,13 @@ function SearchInput() {
 
 ## 측정 방법
 
-### Chrome DevTools — Lighthouse
+### Chrome DevTools: Lighthouse
 
-Performance 탭에서 직접 측정. 실험실(Lab) 데이터이므로 실제 사용자 환경과 다를 수 있다.
+Performance 탭에서 직접 측정한다. 실험실(Lab) 데이터라서 실제 사용자 환경과 다를 수 있다.
 
 ### PageSpeed Insights
 
-실제 사용자 데이터(Field Data)를 포함해 보여준다.
+실제 사용자 데이터(Field Data)까지 포함해 보여 준다.
 
 ### web-vitals 라이브러리
 

@@ -1,5 +1,5 @@
 ---
-title: "Stacking Context — z-index가 왜 가끔 말을 안 듣는가"
+title: "Stacking Context: z-index가 왜 가끔 말을 안 듣는가"
 date: "2026-04-19"
 summary: "z-index를 높게 설정했는데도 요소가 가려지는 이유는 Stacking Context 때문이다. 어떤 CSS 속성이 새로운 Stacking Context를 만드는지, 어떻게 디버깅하는지 정리했다."
 category: "Frontend"
@@ -11,7 +11,7 @@ tags:
 featured: false
 ---
 
-# Stacking Context — z-index가 왜 가끔 말을 안 듣는가
+# Stacking Context: z-index가 왜 가끔 말을 안 듣는가
 
 모달을 만들었는데 다른 요소에 가린다. `z-index: 9999`를 줬는데도 소용없다. 이 문제의 원인은 거의 항상 Stacking Context다.
 
@@ -35,7 +35,7 @@ featured: false
 
 `child-a`의 `z-index`는 100이고 `child-b`는 1이지만, **`child-b`가 `child-a` 위에 표시된다.**
 
-이유: `child-a`가 속한 `parent-a`의 `z-index`가 1이고, `child-b`가 속한 `parent-b`의 `z-index`가 2이기 때문이다. 부모 Stacking Context끼리 먼저 비교되고, 자식의 `z-index`는 그 안에서만 유효하다.
+그 이유는 `child-a`가 속한 `parent-a`의 `z-index`가 1이고, `child-b`가 속한 `parent-b`의 `z-index`가 2이기 때문이다. 부모 Stacking Context끼리 먼저 비교되고, 자식의 `z-index`는 그 안에서만 유효하다.
 
 ---
 
@@ -67,7 +67,7 @@ isolation: isolate;       /* 명시적으로 Stacking Context 생성 */
 
 ## 실제 문제 사례
 
-### 사례 1 — 모달이 헤더에 가린다
+### 사례 1: 모달이 헤더에 가린다
 
 ```css
 /* 헤더 */
@@ -99,7 +99,7 @@ header {
 }
 ```
 
-### 사례 2 — 애니메이션 중에만 가려진다
+### 사례 2: 애니메이션 중에만 가려진다
 
 ```css
 .card {
@@ -111,9 +111,9 @@ header {
 }
 ```
 
-평소에는 정상이다가 마우스를 올리면 `transform`이 적용되면서 Stacking Context가 생기고, 다른 요소에 가려지기 시작한다.
+평소에는 정상이다. 마우스를 올리면 `transform`이 적용되면서 Stacking Context가 생기고, 다른 요소에 가려지기 시작한다.
 
-### 사례 3 — opacity 애니메이션 중 z-index 이상
+### 사례 3: opacity 애니메이션 중 z-index 이상
 
 ```css
 .tooltip {
@@ -131,7 +131,7 @@ header {
 
 ---
 
-## isolation: isolate — 의도적으로 Stacking Context 만들기
+## isolation: isolate (의도적으로 Stacking Context 만들기)
 
 외부 `z-index` 경쟁에서 컴포넌트를 격리하고 싶을 때 사용한다.
 
@@ -146,13 +146,13 @@ header {
 }
 ```
 
-라이브러리 컴포넌트나 재사용 가능한 컴포넌트에서 `z-index` 충돌을 방지하는 패턴으로 유용하다.
+라이브러리 컴포넌트나 재사용 가능한 컴포넌트에서 `z-index` 충돌을 방지할 때 유용한 패턴이다.
 
 ---
 
 ## 디버깅 방법
 
-### Chrome DevTools — Layers 패널
+### Chrome DevTools: Layers 패널
 
 1. DevTools 열기 → 우측 상단 `...` → More tools → Layers
 2. 각 레이어를 3D 뷰로 확인하면 Stacking Context 구조가 보인다.
@@ -175,4 +175,4 @@ header {
 2. **부모에 `transform`, `opacity`, `filter`, `will-change`가 있는가?** 값이 "아무것도 안 한다"고 생각해도 Stacking Context를 만든다
 3. **`position: sticky` / `fixed`가 있는가?** `z-index` 없이도 Stacking Context가 생긴다
 
-`z-index`를 무작정 올리는 것은 해결책이 아니다. Stacking Context 구조를 이해하고 원인을 찾는 것이 올바른 접근이다.
+`z-index`를 무작정 올린다고 해결되지는 않는다. Stacking Context 구조를 이해하고 원인을 찾는 것이 올바른 접근이다.
