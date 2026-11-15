@@ -1,5 +1,5 @@
 ---
-title: "getServerSideProps와 getStaticProps — Pages Router 데이터 패칭 이해하기"
+title: "getServerSideProps와 getStaticProps: Pages Router 데이터 패칭 이해하기"
 date: "2026-05-05"
 summary: "Next.js Pages Router의 getServerSideProps와 getStaticProps가 언제 실행되고 왜 필요했는지, App Router에서는 어떤 방식으로 대체되는지 정리했다."
 category: "React / Next.js"
@@ -13,9 +13,9 @@ featured: false
 draft: false
 ---
 
-# getServerSideProps와 getStaticProps — Pages Router 데이터 패칭 이해하기
+# getServerSideProps와 getStaticProps: Pages Router 데이터 패칭 이해하기
 
-## 먼저 전제 — Pages Router의 데이터 패칭 API다
+## 먼저 전제: Pages Router의 데이터 패칭 API다
 
 `getServerSideProps`와 `getStaticProps`는 Next.js의 **Pages Router**에서 사용하는 데이터 패칭 함수다.
 
@@ -38,7 +38,7 @@ app/
       page.tsx
 ```
 
-App Router에서는 페이지 컴포넌트 자체가 기본적으로 서버에서 실행되는 **Server Component**이고, `fetch` 옵션, `generateStaticParams`, `revalidate`, `dynamic`, `cookies()`, `headers()` 같은 API로 같은 역할을 나눠서 처리한다.
+App Router에서는 페이지 컴포넌트 자체가 기본적으로 서버에서 실행되는 **Server Component**다. 같은 역할은 `fetch` 옵션, `generateStaticParams`, `revalidate`, `dynamic`, `cookies()`, `headers()` 같은 API가 나눠서 맡는다.
 
 ---
 
@@ -56,13 +56,13 @@ Next.js는 이 문제를 해결하려고 페이지 단위 데이터 패칭 함�
 
 `getServerSideProps`는 **요청이 들어올 때마다 데이터를 가져와 HTML을 서버에서 만드는 함수**다.
 
-둘 다 목적은 같다. 브라우저가 빈 화면에서 시작하지 않도록, 서버가 데이터를 준비한 HTML을 먼저 내려주는 것이다.
+둘 다 목적은 같다. 브라우저가 빈 화면에서 시작하지 않도록, 서버가 데이터를 준비해서 HTML로 먼저 내려주려는 것이다.
 
 ---
 
-## getStaticProps — 빌드 시점에 HTML 만들기
+## getStaticProps: 빌드 시점에 HTML 만들기
 
-`getStaticProps`는 `next build` 시점에 실행된다. 함수에서 가져온 데이터는 page component의 props로 전달되고, Next.js는 그 결과를 HTML과 JSON 파일로 미리 저장한다.
+`getStaticProps`는 `next build` 시점에 실행된다. 함수에서 가져온 데이터는 페이지 컴포넌트의 props로 전달된다. Next.js는 그 결과를 HTML과 JSON 파일로 미리 저장해 둔다.
 
 ```tsx
 import type { GetStaticProps, InferGetStaticPropsType } from 'next';
@@ -141,7 +141,7 @@ export async function getStaticProps() {
 글 수정 → next build 다시 실행 → 새 HTML 배포
 ```
 
-이 문제를 줄이기 위해 Pages Router에서는 `revalidate`를 반환할 수 있다. 이것이 ISR(Incremental Static Regeneration)이다.
+이 문제를 줄이려고 Pages Router에서는 `revalidate`를 반환할 수 있다. 이렇게 하는 것을 ISR(Incremental Static Regeneration)이라고 한다.
 
 ```tsx
 export async function getStaticProps() {
@@ -157,7 +157,7 @@ export async function getStaticProps() {
 }
 ```
 
-이 설정은 "최대 60초마다 페이지를 다시 생성할 수 있다"는 의미다. 매 요청마다 새로 만드는 SSR과 달리, 캐시된 정적 페이지를 우선 사용하고 필요할 때 재생성한다.
+이 설정은 "최대 60초마다 페이지를 다시 생성할 수 있다"는 뜻이다. 매 요청마다 새로 만드는 SSR과 달리, 캐시해 둔 정적 페이지를 먼저 쓰고 필요할 때 재생성한다.
 
 ---
 
@@ -199,7 +199,7 @@ export const getStaticProps = (async ({ params }) => {
 }) satisfies GetStaticProps;
 ```
 
-`fallback: false`는 `paths`에 없는 경로는 404로 처리하겠다는 뜻이다.
+`fallback: false`는 `paths`에 없는 경로를 404로 처리하겠다는 뜻이다.
 
 정리하면 역할이 이렇게 나뉜다.
 
@@ -210,7 +210,7 @@ export const getStaticProps = (async ({ params }) => {
 
 ---
 
-## getServerSideProps — 요청마다 HTML 만들기
+## getServerSideProps: 요청마다 HTML 만들기
 
 `getServerSideProps`는 사용자의 요청이 들어올 때마다 서버에서 실행된다.
 
@@ -275,9 +275,9 @@ getServerSideProps 실행 → 요청 정보 기반 데이터 fetch → HTML 생�
 요청 3 → 서버 계산
 ```
 
-장점은 최신성과 개인화이고, 단점은 서버 비용과 TTFB 증가다.
+데이터가 늘 최신이고 사용자마다 다른 화면을 보여 줄 수 있다는 게 장점이다. 대신 서버 비용이 들고 TTFB가 늘어난다.
 
-또 하나 주의할 점이 있다. `getServerSideProps`가 반환한 `props`는 클라이언트가 hydration할 수 있도록 HTML에 직렬화되어 포함된다. 따라서 비밀 토큰, 내부 API 키, 노출되면 안 되는 원본 데이터를 props에 넣으면 안 된다.
+또 하나 주의할 점이 있다. `getServerSideProps`가 반환한 `props`는 클라이언트가 hydration할 수 있도록 직렬화되어 HTML 안에 들어간다. 따라서 비밀 토큰, 내부 API 키, 노출되면 안 되는 원본 데이터를 props에 넣으면 안 된다.
 
 ```tsx
 // 위험한 예시
@@ -333,7 +333,7 @@ App Router에서는 `getStaticProps`, `getServerSideProps`, `getStaticPaths`를 
 | `notFound: true` | `notFound()` |
 | `redirect` | `redirect()` |
 
-핵심 변화는 "페이지 밖의 특수 함수에서 데이터를 가져온 뒤 props로 넘기는 방식"에서 "서버 컴포넌트 안에서 직접 데이터를 가져오는 방식"으로 바뀐 것이다.
+핵심 변화는 데이터를 가져오는 방식에 있다. "페이지 밖의 특수 함수에서 데이터를 가져온 뒤 props로 넘기는 방식"에서 "서버 컴포넌트 안에서 직접 데이터를 가져오는 방식"으로 바뀌었다.
 
 ---
 
@@ -359,7 +359,7 @@ export default async function PostsPage() {
 }
 ```
 
-`force-cache`는 정적으로 캐시 가능한 데이터를 의미한다. App Router에서는 기본적으로 정적 렌더링을 최대한 활용하려고 한다.
+`force-cache`는 정적으로 캐시할 수 있는 데이터라는 뜻이다. App Router에서는 기본적으로 정적 렌더링을 최대한 활용하려고 한다.
 
 파일 시스템에서 마크다운을 읽는 블로그라면 이런 형태가 된다.
 
@@ -459,7 +459,7 @@ export default async function ProductsPage() {
 }
 ```
 
-`fetch`를 쓰지 않고 ORM이나 파일 시스템, CMS SDK를 직접 사용하는 경우에는 route segment의 정적/동적 렌더링 설정과 캐시 API를 같이 고려해야 한다.
+ORM이나 파일 시스템, CMS SDK를 직접 쓰고 `fetch`는 쓰지 않는 경우도 있다. 이때는 route segment의 정적, 동적 렌더링 설정과 캐시 API를 같이 고려해야 한다.
 
 ---
 
@@ -512,7 +512,7 @@ export default async function MyPage() {
 }
 ```
 
-이것이 App Router에서 `getServerSideProps`가 하던 역할을 대체하는 방식이다.
+App Router에서는 이런 방식으로 `getServerSideProps`가 하던 역할을 대신한다.
 
 ---
 
@@ -544,7 +544,7 @@ export default async function Page() {
 }
 ```
 
-이 차이 때문에 App Router에서는 "이 페이지가 어떤 렌더링 전략인가?"를 함수 이름으로 판단하기보다, 데이터 접근 방식과 캐시 설정으로 판단해야 한다.
+이 차이 때문에 App Router에서는 "이 페이지가 어떤 렌더링 전략인가?"를 함수 이름으로 판단하기보다, 데이터에 어떻게 접근하는지와 캐시를 어떻게 설정했는지를 보고 판단해야 한다.
 
 ```txt
 정적 데이터        → force-cache, generateStaticParams
@@ -572,7 +572,7 @@ Pages Router: getStaticProps + revalidate
 App Router: fetch(..., { next: { revalidate: 60 } })
 ```
 
-모든 사용자에게 비슷한 정보를 보여주지만 가격이나 재고가 바뀔 수 있으므로 ISR이 적합하다.
+모든 사용자에게 비슷한 정보를 보여준다. 하지만 가격이나 재고가 바뀔 수 있으므로 ISR이 적합하다.
 
 ### 마이페이지
 
@@ -590,7 +590,7 @@ Pages Router: getServerSideProps 또는 CSR
 App Router: Server Component + no-store, 또는 Client Component + SWR/React Query
 ```
 
-항상 최신성이 중요하고 상호작용이 많다면 서버 렌더링과 클라이언트 데이터 패칭을 섞어 쓴다.
+데이터가 항상 최신이어야 하고 상호작용이 많다면 서버 렌더링과 클라이언트 데이터 패칭을 섞어 쓴다.
 
 ---
 
@@ -608,7 +608,7 @@ App Router: Server Component + no-store, 또는 Client Component + SWR/React Que
 
 ### App Router에서 모든 fetch가 SSR은 아니다
 
-Server Component에서 `fetch`를 쓴다고 해서 무조건 SSR이 아니다. 캐시 가능한 요청이면 정적으로 렌더링될 수 있다.
+Server Component에서 `fetch`를 쓴다고 해서 무조건 SSR이 되는 것은 아니다. 캐시 가능한 요청이면 정적으로 렌더링될 수 있다.
 
 ```tsx
 // 정적 캐시 가능
@@ -622,7 +622,7 @@ fetch(url, { cache: 'no-store' });
 
 완전 정적 export를 쓰면 요청마다 서버에서 실행되는 기능을 사용할 수 없다. Pages Router의 `getServerSideProps`나 App Router의 동적 서버 렌더링은 정적 호스팅과 맞지 않는다.
 
-이 블로그처럼 `output: 'export'`로 GitHub Pages에 올리는 구조라면 정적 생성 가능한 글과 페이지 중심으로 설계해야 한다.
+이 블로그처럼 `output: 'export'`로 GitHub Pages에 올리는 구조라면 정적으로 생성할 수 있는 글과 페이지를 중심으로 설계해야 한다.
 
 ---
 
@@ -634,11 +634,11 @@ fetch(url, { cache: 'no-store' });
 
 `getServerSideProps`는 요청마다 데이터를 가져와 HTML을 만든다. 로그인 사용자, 쿠키, 세션, 항상 최신 데이터가 필요한 페이지에 적합하다.
 
-App Router에서는 이 역할이 특수 함수에서 서버 컴포넌트와 캐시 설정으로 이동했다. 이제 핵심은 함수 이름이 아니라 데이터가 언제 필요하고 얼마나 캐시될 수 있는지 판단하는 것이다.
+App Router에서는 이 역할이 특수 함수에서 서버 컴포넌트와 캐시 설정으로 이동했다. 이제는 함수 이름보다 데이터가 언제 필요하고 얼마나 캐시될 수 있는지를 판단하는 것이 핵심이다.
 
 ## 참고
 
-- [Next.js 공식 문서 — getServerSideProps](https://nextjs.org/docs/14/pages/building-your-application/data-fetching/get-server-side-props)
-- [Next.js 공식 문서 — getStaticProps](https://nextjs.org/docs/15/pages/api-reference/functions/get-static-props)
-- [Next.js 공식 문서 — getStaticPaths](https://nextjs.org/docs/14/pages/api-reference/functions/get-static-paths)
-- [Next.js 공식 문서 — App Router Data Fetching, Caching, and Revalidating](https://nextjs.org/docs/14/app/building-your-application/data-fetching/fetching-caching-and-revalidating)
+- [Next.js 공식 문서: getServerSideProps](https://nextjs.org/docs/14/pages/building-your-application/data-fetching/get-server-side-props)
+- [Next.js 공식 문서: getStaticProps](https://nextjs.org/docs/15/pages/api-reference/functions/get-static-props)
+- [Next.js 공식 문서: getStaticPaths](https://nextjs.org/docs/14/pages/api-reference/functions/get-static-paths)
+- [Next.js 공식 문서: App Router Data Fetching, Caching, and Revalidating](https://nextjs.org/docs/14/app/building-your-application/data-fetching/fetching-caching-and-revalidating)
