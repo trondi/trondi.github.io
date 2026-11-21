@@ -495,8 +495,10 @@ export async function createIsland(
   };
 
   /** 코드로 만든 나무 (tree-model.ts) */
+  /** 눈 오는 날이면 (겨울이 아니어도) 땅·나무·바위·덤불에 눈이 살짝 쌓인다 */
+  const snowCover = () => weather === "snow" && season !== "winter";
   const makeTree = (o: TreeOpts, x: number, z: number, scale = 1, rot = 0) => {
-    const t = curveAll(buildTree(o, (c) => cachedStd(c)));
+    const t = curveAll(buildTree({ ...o, snowy: o.snowy ?? snowCover() }, (c) => cachedStd(c)));
     t.position.set(x, groundHeight(x, z), z);
     t.scale.multiplyScalar(scale);
     t.rotation.y = rot;
@@ -904,7 +906,7 @@ export async function createIsland(
 
     scene.remove(ground);
     ground.geometry.dispose();
-    ground = buildGround(season, groundMat);
+    ground = buildGround(season, groundMat, snowCover());
     scene.add(ground);
 
     const R = rng(7);
@@ -997,7 +999,9 @@ export async function createIsland(
 
     // 덤불·바위·풀·꽃
     const snow = season === "winter";
-    const bush = snow ? "Bush_Snow_1" : season === "summer" ? "BushBerries_1" : "Bush_1";
+    // 눈 오는 날엔 덤불·바위도 눈 덮인 모델로 (풀·꽃은 눈 사이로 그대로 둔다)
+    const snowy = snow || snowCover();
+    const bush = snowy ? "Bush_Snow_1" : season === "summer" ? "BushBerries_1" : "Bush_1";
     const B = rng(33);
     const freeSpot = (minTree: number, extra?: (x: number, z: number) => boolean) => {
       for (let k = 0; k < 80; k++) {
@@ -1023,7 +1027,7 @@ export async function createIsland(
       seasonal.add(place(bush, p.x, p.z, 0.62, p.x));
       addCollider({ x: p.x, z: p.z, r: 0.5 });
     }
-    const rockNames: ModelName[] = snow ? ["Rock_Snow_1", "Rock_Snow_2"] : ["Rock_1", "Rock_2", "Rock_Moss_1", "Rock_Moss_2"];
+    const rockNames: ModelName[] = snowy ? ["Rock_Snow_1", "Rock_Snow_2"] : ["Rock_1", "Rock_2", "Rock_Moss_1", "Rock_Moss_2"];
     for (let i = 0; i < 22; i++) {
       // 절반은 바닷가에
       const p = freeSpot(0.6, i % 2 ? undefined : (x, z) => islandE(x, z) > 0.8 && z > 4);
@@ -2986,6 +2990,16 @@ export async function createIsland(
   };
   document.addEventListener("visibilitychange", onVisibility);
 
+  /** 실제 날씨가 바뀌면 — 눈이 쌓이기 시작하거나 그치면 섬을 다시 꾸민다 (그 안에서 입자도 다시 만든다) */
+  const applyWeather = (kind: WeatherKind | null) => {
+    if (kind === weather) return;
+    const hadCover = snowCover();
+    weather = kind;
+    applySky();
+    if (snowCover() !== hadCover) buildSeason();
+    else rebuildParticles();
+  };
+
   // 개발 모드 전용 — 브라우저 자동 테스트에서 월드 좌표를 화면 좌표로 바꿔 탭하기 위해
   if (process.env.NODE_ENV === "development") {
     (window as unknown as { __island?: unknown }).__island = {
@@ -3005,6 +3019,7 @@ export async function createIsland(
       },
       fishing: () => fishing.phase,
       sit: () => (sit ? sit.phase : null),
+      weather: (k: WeatherKind | null) => applyWeather(k),
       shells: () => [...itemObjs].filter(([id]) => id.startsWith("shell-")).map(([id, o]) => ({ id, x: o.position.x, z: o.position.z, kind: o.userData.item.kind })),
       look: () => ({ ...look, cam: { x: camera.position.x, y: camera.position.y, z: camera.position.z } }),
       rodTip: () => {
@@ -3063,12 +3078,7 @@ export async function createIsland(
         persist();
       }
     },
-    setWeather: (kind) => {
-      if (kind === weather) return;
-      weather = kind;
-      applySky();
-      rebuildParticles();
-    },
+    setWeather: (kind) => applyWeather(kind),
     setInputLocked: (on) => {
       inputLocked = on;
       if (on) keys.clear();
