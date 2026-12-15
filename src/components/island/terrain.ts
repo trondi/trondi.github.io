@@ -142,8 +142,13 @@ const PALETTE: Record<Season, { low: string; high: string; cliff: string; path: 
   winter: { low: "#e8eef4", high: "#dfe7ef", cliff: "#b9a792", path: "#d8d2c6" },
 };
 
+const SNOW_WHITE = new THREE.Color("#f3f6f9");
+
 /** 낮은 폴리곤 느낌의 지형 메시 (정점 색) */
-export function buildGround(season: Season, material: THREE.Material) {
+/**
+ * dusting — 눈 오는 날(겨울이 아닐 때) 풀밭과 모래 위에 얼룩덜룩 눈이 살짝 쌓인 모습
+ */
+export function buildGround(season: Season, material: THREE.Material, dusting = false) {
   const SIZE = 104;
   const SEG = 230;
   const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
@@ -168,6 +173,15 @@ export function buildGround(season: Season, material: THREE.Material) {
     else if (e > 0.93 && h < base + 0.01 && t < 0.5) c.set(season === "winter" ? "#efe9dc" : "#e8d6a6");
     else if (t > 0.06 && t < 0.94) c.set(ramp ? pal.path : pal.cliff);
     else c.set(t >= 0.94 ? pal.high : pal.low);
+    if (dusting && h >= -0.3) {
+      // 큰 얼룩(눈이 많이 쌓인 곳·덜 쌓인 곳)과 잔무늬를 섞어 군데군데 풀빛이 비치게
+      const patch = 0.5 + 0.5 * Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.8) * Math.cos(z * 0.8 - x * 0.3);
+      const fine = 0.5 + 0.5 * Math.sin(x * 4.3 + z * 3.1);
+      const water = (dr < 1.5 || dp < POND.r + 0.45) && h < base - 0.05;
+      const cliff = t > 0.06 && t < 0.94 && !ramp;
+      const k = water ? 0.25 : cliff ? 0.3 : 0.5 + patch * 0.35 + fine * 0.1;
+      c.lerp(SNOW_WHITE, k);
+    }
     // 같은 색이 반복되지 않도록 아주 약간 흔든다 (결정적)
     const n = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
     c.offsetHSL(0, 0, ((n - Math.floor(n)) - 0.5) * 0.035);

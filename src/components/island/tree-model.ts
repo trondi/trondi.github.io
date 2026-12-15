@@ -22,6 +22,8 @@ export type TreeOpts = {
   xmas?: boolean;
   /** 장식용 선물 상자를 빼고 꾸민다 (진짜로 열 수 있는 상자를 따로 놓을 때) */
   noPresents?: boolean;
+  /** 눈 오는 날 — 잎 색은 그대로 두고 잎 덩어리·전나무 층 위에 눈을 얹는다 (겨울엔 원래 눈 덮인 모습) */
+  snowy?: boolean;
 };
 
 type Mat = (color: string) => THREE.Material;
@@ -68,11 +70,19 @@ export function buildTree(o: TreeOpts, mat: Mat): THREE.Group {
     m.receiveShadow = true;
     return m;
   };
-  const blob = (r: number, color: string, x: number, y: number, z: number, sy = 1, seed = 1) => {
+  const snowCap = !!o.snowy && o.season !== "winter";
+  const blob = (r: number, color: string, x: number, y: number, z: number, sy = 1, seed = 1): THREE.Object3D => {
     const m = mesh(blobGeo(seed), color);
     m.scale.set(r, r * sy, r);
     m.position.set(x, y, z);
-    return m;
+    // 잎 덩어리 꼭대기에 납작한 눈 (작은 열매에는 얹지 않는다)
+    if (!snowCap || r < 0.3) return m;
+    const cap = mesh(blobGeo(seed + 20), "#f4f7fa");
+    cap.scale.set(r * 0.8, r * sy * 0.34, r * 0.8);
+    cap.position.set(x, y + r * sy * 0.66, z);
+    const both = new THREE.Group();
+    both.add(m, cap);
+    return both;
   };
   const trunk = (h: number, rt: number, rb: number, color = "#8a5a3a") => {
     const m = mesh(cached(`trunk-${h}-${rt}-${rb}`, () => new THREE.CylinderGeometry(rt, rb, h, 7)), color);
@@ -90,7 +100,7 @@ export function buildTree(o: TreeOpts, mat: Mat): THREE.Group {
       cone.position.y = y;
       cone.rotation.y = i * 0.4;
       g.add(cone);
-      if (o.season === "winter") {
+      if (o.season === "winter" || o.snowy) {
         const cap = mesh(cached(`cap-${rb}-${h}`, () => new THREE.ConeGeometry(rb * 0.7, h * 0.45, 8, 1)), "#f4f7fa");
         cap.position.y = y + h * 0.28;
         cap.rotation.y = i * 0.4;
