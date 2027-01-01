@@ -1,5 +1,5 @@
 ---
-title: "Web Vitals — LCP·CLS·INP 측정하고 개선하기"
+title: "Web Vitals: LCP·CLS·INP 측정하고 개선하기"
 date: "2026-04-19"
 summary: "Google이 정의한 Core Web Vitals 세 가지, LCP·CLS·INP가 각각 무엇을 측정하는지, 어떻게 확인하고 어디서 개선할 수 있는지 정리했다."
 category: "Frontend"
@@ -12,13 +12,13 @@ tags:
 featured: false
 ---
 
-# Web Vitals — LCP · CLS · INP
+# Web Vitals: LCP · CLS · INP
 
 Core Web Vitals는 Google이 정의한 사용자 경험 지표 세 가지다. 검색 순위에도 영향을 주지만, 그보다 사용자가 실제로 느끼는 성능을 수치로 표현한다는 점에서 의미가 있다.
 
 ---
 
-## LCP — Largest Contentful Paint
+## LCP(Largest Contentful Paint)
 
 **뷰포트에서 가장 큰 콘텐츠가 렌더링되는 시점.**
 
@@ -63,7 +63,7 @@ Core Web Vitals는 Google이 정의한 사용자 경험 지표 세 가지다. �
 
 ---
 
-## CLS — Cumulative Layout Shift
+## CLS(Cumulative Layout Shift)
 
 **페이지 로드 중 예상치 못한 레이아웃 이동의 합산.**
 
@@ -96,7 +96,7 @@ Core Web Vitals는 Google이 정의한 사용자 경험 지표 세 가지다. �
 
 **커스텀 폰트 로딩**
 ```css
-/* FOUT 허용 — 레이아웃 이동 없이 폰트 교체 */
+/* FOUT 허용, 레이아웃 이동 없이 폰트 교체 */
 @font-face {
   font-family: 'MyFont';
   src: url('font.woff2');
@@ -132,7 +132,7 @@ Core Web Vitals는 Google이 정의한 사용자 경험 지표 세 가지다. �
 
 ---
 
-## INP — Interaction to Next Paint
+## INP(Interaction to Next Paint)
 
 **사용자 입력(클릭, 탭, 키보드)에서 다음 화면 업데이트까지의 지연.**
 
@@ -203,7 +203,7 @@ function SearchInput() {
 
 ## 측정 방법
 
-### Chrome DevTools — Lighthouse
+### Chrome DevTools의 Lighthouse
 
 Performance 탭에서 직접 측정. 실험실(Lab) 데이터이므로 실제 사용자 환경과 다를 수 있다.
 
