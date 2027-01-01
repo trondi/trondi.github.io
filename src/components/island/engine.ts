@@ -14,7 +14,8 @@ import { buildFishFromAsset, buildFishModel } from "./fish-model";
 import { buildHouseXmas, buildWreath } from "./house-xmas";
 import { SHELLS_PER_DAY, SHELL_BY_ID, type ShellKind, buildLantern, buildShell, daySeed, pickShellKind } from "./shells";
 import type { SnowmanId } from "./snowman";
-import { type RoofSnowGeometry, buildRoofSnow, makeSnowTextures } from "./roof-snow";
+import { type RoofSnowGeometry, buildRoofSnow } from "./roof-snow";
+import { applySnowSurface, snowUniforms } from "./snow-surface";
 import { buildSnowman } from "./xmas-decor";
 import { NavGrid, type Point } from "./pathfind";
 import { GIFT_COLORS, GIFT_COUNT, type GiftReward, openGift } from "./gifts";
@@ -520,12 +521,9 @@ export async function createIsland(
     m.customProgramCacheKey = () => `${prevKey()}-roof-snow`;
     return m;
   };
-  // 질감 — 얼룩진 흰 바탕, 오돌토돌한 요철, 빛나는 작은 점 (roof-snow.ts에서 캔버스로 그린 텍스처)
-  const snowTex = makeSnowTextures();
-  const snowBlanketMat = snowMaterial({
-    color: "#ffffff", map: snowTex.map, bumpMap: snowTex.bump, bumpScale: 0.6, roughness: 0.9,
-    emissive: "#ffffff", emissiveMap: snowTex.sparkle, emissiveIntensity: 0.9,
-  });
+  // 질감은 위치마다 계산하는 노이즈로 — 반복되는 무늬 없이 눈더미 그늘·잔결·반짝임 (snow-surface.ts)
+  const snowBlanketMat = snowMaterial({ color: "#ffffff", roughness: 0.92, emissive: "#dfe9f6", emissiveIntensity: 0.1 });
+  applySnowSurface(snowBlanketMat, { mask: "full", scale: 1.1, bump: 0.22, sparkle: 1.1 });
   const icicleMat = snowMaterial({ color: "#dcf1ff", roughness: 0.15, emissive: "#bfe4ff", emissiveIntensity: 0.2, transparent: true, opacity: 0.85 });
   const roofSnowGeo = new Map<string, RoofSnowGeometry | null>();
   const roofSnowMeshes: THREE.Mesh[] = [];
@@ -607,6 +605,8 @@ export async function createIsland(
 
   /* ───────────── 고정 지형 ───────────── */
   const groundMat = std(0xffffff, { vertexColors: true });
+  // 눈 덮인 하얀 땅에만 — 눈더미 그늘, 발자국 같은 잔결, 반짝임
+  applySnowSurface(groundMat, { mask: "white", scale: 1.0, bump: 0.35, sparkle: 1.0 });
   let ground = buildGround(season, groundMat);
   scene.add(ground);
 
@@ -2708,8 +2708,7 @@ export async function createIsland(
     // 겨울이거나 눈 오는 날이면 지붕에 눈이 서서히 쌓이고, 그치면 서서히 녹는다
     roofSnow.value += ((season === "winter" || snowCover() ? 1 : 0) - roofSnow.value) * Math.min(1, dt * 0.6);
     for (const m of roofSnowMeshes) m.visible = roofSnow.value > 0.04;
-    // 눈 위 반짝임이 은은하게 깜빡인다
-    snowBlanketMat.emissiveIntensity = 0.6 + 0.35 * Math.sin(time * 2.3);
+    snowUniforms.uSnowTime.value = time;
     // 바닷가 조개가 반짝인다
     for (const [id, o] of itemObjs) {
       const sp = o.userData.sparkle as THREE.Sprite | undefined;

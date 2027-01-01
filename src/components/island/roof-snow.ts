@@ -107,7 +107,6 @@ export function buildRoofSnow(template: THREE.Object3D, opts: { minUp?: number; 
   const vid = new Int32Array(nx * nz).fill(-1);
   const pos: number[] = [];
   const lift: number[] = [];
-  const uv: number[] = [];
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       if (!on(i, j)) continue;
@@ -121,8 +120,6 @@ export function buildRoofSnow(template: THREE.Object3D, opts: { minUp?: number; 
       const l = rim[k] ? -T * 0.55 : edge ? bump * 0.7 : bump;
       vid[k] = pos.length / 3;
       pos.push(px, roof[k] + l, pz);
-      // 질감 텍스처는 위에서 내려다본 좌표로 — 지붕 폭에 여덟 번쯤 되풀이
-      uv.push(px / (size / 8), pz / (size / 8));
       lift.push(rim[k] ? T * 0.35 : l);
     }
   }
@@ -144,7 +141,6 @@ export function buildRoofSnow(template: THREE.Object3D, opts: { minUp?: number; 
   const blanket = new THREE.BufferGeometry();
   blanket.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   blanket.setAttribute("aLift", new THREE.Float32BufferAttribute(lift, 1));
-  blanket.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   blanket.setIndex(index);
   blanket.computeVertexNormals();
   // 5) 고드름 — 처진 가장자리 중 아래로 내려가는 쪽(처마)에 띄엄띄엄
@@ -181,56 +177,3 @@ export function buildRoofSnow(template: THREE.Object3D, opts: { minUp?: number; 
   return { blanket, icicles };
 }
 
-/**
- * 눈 질감 텍스처 세 장 (캔버스에 직접 그린다, 256px, 되풀이) —
- * map: 흰 바탕에 옅은 푸른 회색 얼룩, bump: 오돌토돌한 요철, sparkle: 반짝이는 작은 점 (발광 맵)
- */
-export function makeSnowTextures() {
-  const S = 256;
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const canvas = (paint: (g: CanvasRenderingContext2D) => void) => {
-    const c = document.createElement("canvas");
-    c.width = c.height = S;
-    const g = c.getContext("2d")!;
-    paint(g);
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    return t;
-  };
-  // 되풀이 경계가 티 나지 않게 가장자리 근처 얼룩은 반대편에도 그린다
-  const blob = (g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) => {
-    for (const dx of [-S, 0, S]) {
-      for (const dy of [-S, 0, S]) {
-        const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
-        gr.addColorStop(0, color);
-        gr.addColorStop(1, "rgba(0,0,0,0)");
-        g.fillStyle = gr;
-        g.fillRect(x + dx - r, y + dy - r, r * 2, r * 2);
-      }
-    }
-  };
-  const map = canvas((g) => {
-    g.fillStyle = "#ffffff";
-    g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 60; i++) blob(g, rnd() * S, rnd() * S, 20 + rnd() * 46, `rgba(214,228,244,${0.05 + rnd() * 0.08})`);
-    for (let i = 0; i < 140; i++) blob(g, rnd() * S, rnd() * S, 2.5 + rnd() * 6, `rgba(200,216,238,${0.1 + rnd() * 0.12})`);
-  });
-  map.colorSpace = THREE.SRGBColorSpace;
-  const bump = canvas((g) => {
-    g.fillStyle = "#808080";
-    g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 80; i++) blob(g, rnd() * S, rnd() * S, 16 + rnd() * 30, rnd() < 0.5 ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.14)");
-    for (let i = 0; i < 700; i++) blob(g, rnd() * S, rnd() * S, 1.5 + rnd() * 3, rnd() < 0.5 ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.22)");
-  });
-  const sparkle = canvas((g) => {
-    g.fillStyle = "#000000";
-    g.fillRect(0, 0, S, S);
-    for (let i = 0; i < 120; i++) {
-      const x = rnd() * S, y = rnd() * S;
-      g.fillStyle = `rgba(255,255,255,${0.6 + rnd() * 0.4})`;
-      g.fillRect(x, y, rnd() < 0.2 ? 2 : 1, rnd() < 0.2 ? 2 : 1);
-    }
-  });
-  return { map, bump, sparkle };
-}
