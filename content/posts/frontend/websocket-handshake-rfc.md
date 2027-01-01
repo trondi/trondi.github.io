@@ -18,23 +18,23 @@ seriesOrder: 3
 
 WebSocket을 처음 보면 좀 이상하게 생겼다. 분명히 HTTP 요청으로 시작하는데 응답이 `200`이 아니라 `101 Switching Protocols`이고 `Sec-WebSocket-Key`라는 알 수 없는 키와 `Sec-WebSocket-Accept`라는 SHA-1 해시가 오간다. 핸드셰이크가 끝나면 같은 TCP 연결이 갑자기 HTTP가 아닌 무언가로 바뀌어 있다.
 
-이 글은 그 어색한 모양이 왜 그렇게 생겼는지를, 두 문서를 나란히 놓고 분석한다.
+이 글에서는 그 어색한 모양이 왜 그렇게 생겼는지를, 두 문서를 나란히 놓고 분석한다.
 
 - IETF 드래프트 [draft-abarth-websocket-handshake-01](https://www.ietf.org/archive/id/draft-abarth-websocket-handshake-01.html) (2010, Adam Barth)
 - 최종 표준 [RFC 6455: The WebSocket Protocol](https://www.rfc-editor.org/rfc/rfc6455.html) (2011)
 
-두 문서를 함께 보면 WebSocket이 왜 "HTTP 위에 얹힌 별도 프로토콜"이라는 어정쩡한 모양을 갖게 됐는지가 분명해진다.
+두 문서를 함께 보면 WebSocket이 왜 "HTTP 위에 얹힌 별도 프로토콜"이라는 어정쩡한 모양이 됐는지가 분명해진다.
 
 ---
 
 ## 왜 핸드셰이크가 필요한가
 
-지금까지의 글에서 짚었듯, polling과 SSE는 HTTP 그대로다. 별도 핸드셰이크가 필요 없다. WebSocket은 사정이 다르다.
+앞선 글들에서 짚었듯, polling과 SSE는 HTTP 그대로다. 별도 핸드셰이크가 필요 없다. WebSocket은 사정이 다르다.
 
 WebSocket이 풀어야 했던 문제는 이렇다.
 
 1. **양방향**: 서버도 임의 시점에 메시지를 보낼 수 있어야 한다.
-2. **메시지 단위**: 바이트 스트림이 아니라 메시지 경계를 가진 채로 주고받아야 한다.
+2. **메시지 단위**: 바이트 스트림이 아니라 메시지 경계를 유지한 채로 주고받아야 한다.
 3. **기존 인프라 통과**: 80/443 포트, 기존 프록시·방화벽·로드밸런서를 그대로 통과해야 한다.
 4. **보안**: 브라우저에서 시작되는 만큼 cross-protocol 공격, cache poisoning, CSRF 같은 공격에 안전해야 한다.
 
@@ -60,7 +60,7 @@ WebSocket은 두 단계로 나뉜다.
 
 ## draft-abarth-websocket-handshake-01이라는 갈림길
 
-WebSocket은 2009~2011년 사이 IETF에서 여러 드래프트를 거치며 모양이 잡혔다. 초기에는 Ian Hixie의 드래프트들이 있었고 거기서 핸드셰이크는 `Sec-WebSocket-Key1`, `Sec-WebSocket-Key2`라는 두 개의 키와 본문에 붙은 8바이트를 조합해 검증하는 꽤 기괴한 모양이었다. 보안 검토에서 여러 문제가 지적되면서 Adam Barth가 **보안을 다시 설계한 일련의 드래프트**를 제출한다. 그중 하나가 이 글에서 볼 `draft-abarth-websocket-handshake-01`이다.
+WebSocket은 2009~2011년 사이 IETF에서 여러 드래프트를 거치며 모양이 잡혔다. 초기에는 Ian Hickson(Hixie)의 드래프트들이 있었고 거기서 핸드셰이크는 `Sec-WebSocket-Key1`, `Sec-WebSocket-Key2`라는 키 두 개와 본문에 붙은 8바이트를 조합해 검증하는 꽤 기괴한 모양이었다. 보안 검토에서 여러 문제가 지적되면서 Adam Barth가 **보안을 다시 설계한 일련의 드래프트**를 제출한다. 그중 하나가 이 글에서 볼 `draft-abarth-websocket-handshake-01`이다.
 
 흥미롭게도 **이 -01 드래프트는 RFC 6455와 상당히 다르다.** 표준은 이 드래프트의 보안 원칙은 받아들이되, 구체적인 모양은 더 평범하게 다듬어서 확정됐다.
 
@@ -79,7 +79,7 @@ WebSocket은 2009~2011년 사이 IETF에서 여러 드래프트를 거치며 모
 - **16바이트 nonce를 base64 인코딩한 클라이언트 키**
 - **`Sec-` 접두 헤더로 브라우저 JavaScript의 위조를 막는다는 보안 원칙**
 
-지금 우리가 코드에서 보는 모양은 RFC 6455 쪽이므로, 아래부터는 그 기준으로 분해한다. abarth 드래프트가 "왜 그런 모양이 필요했는지"의 사유를 제공했다고 이해하면 충분하다.
+지금 우리가 코드에서 보는 모양은 RFC 6455 쪽이므로, 아래부터는 그 기준으로 분해한다. abarth 드래프트가 "왜 그런 모양이 필요했는지" 그 사유를 알려 준다고 이해하면 충분하다.
 
 ---
 
@@ -215,7 +215,7 @@ console.log(accept("dGhlIHNhbXBsZSBub25jZQ=="));
 // → "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
 ```
 
-RFC 6455 §1.3에 적힌 정확히 그 예시가 나온다. 이 값을 응답에 그대로 넣으면 핸드셰이크가 성립한다.
+RFC 6455 §1.3에 적힌 예시와 똑같은 값이 나온다. 이 값을 응답에 그대로 넣으면 핸드셰이크가 성립한다.
 
 abarth-01 드래프트는 같은 GUID를 쓰지만 계산 방식이 `HMAC-SHA1(key=client-nonce, data=GUID)`였다. 보안적으로는 비슷한 의도지만 **RFC 6455가 더 단순한 plain SHA-1 concat 방식으로 정착**했다. 서버 구현에서 HMAC 라이브러리 의존성을 줄이고 검증 절차를 명확히 하는 효과가 있다.
 
@@ -223,7 +223,7 @@ abarth-01 드래프트는 같은 GUID를 쓰지만 계산 방식이 `HMAC-SHA1(k
 
 ## 왜 이렇게 이상하게 생겼나: 보안상의 이유
 
-핸드셰이크의 모양이 어색한 것은 다 이유가 있다. RFC 6455 §10에 정리된 보안 모델은 대략 다음 위협들을 막는 것이 목표다.
+핸드셰이크의 모양이 어색한 데는 다 이유가 있다. RFC 6455 §10에 정리된 보안 모델은 대략 다음 위협들을 막는 것이 목표다.
 
 ### 1. cross-protocol 공격 차단
 
@@ -282,7 +282,7 @@ WebSocket은 CORS preflight가 없다. 대신 `Origin` 헤더가 자동으로 �
        │                                        │
 ```
 
-이 시점부터 양쪽은 동등한 발화권을 갖는다. HTTP의 요청-응답 구조는 사라지고 메시지를 자유롭게 주고받는다.
+이 시점부터 양쪽의 발화권이 동등해진다. HTTP의 요청-응답 구조는 사라지고 메시지를 자유롭게 주고받는다.
 
 ---
 
@@ -296,7 +296,7 @@ draft-abarth-websocket-handshake-01은 RFC 6455에 그대로 들어가지 않았
 
 지금 우리가 짜는 WebSocket 코드 한 줄 한 줄의 안전성이 이 합의 위에 서 있다. abarth 드래프트들은 그 합의가 어떻게 만들어졌는지를 보여주는 기록이다.
 
-[다음 글](/posts/websocket-browser-api)에서는 핸드셰이크가 끝난 뒤 흐르는 **WebSocket 프레임**의 구조를 RFC 6455 §5의 비트 레이아웃을 기준으로 분해하고 그것이 브라우저 `WebSocket` API의 텍스트/바이너리 메시지에 어떻게 매핑되는지를 본다.
+[다음 글](/posts/websocket-browser-api)에서는 핸드셰이크가 끝난 뒤 흐르는 **WebSocket 프레임**의 구조를 RFC 6455 §5의 비트 레이아웃을 기준으로 분해하고 프레임이 브라우저 `WebSocket` API의 텍스트/바이너리 메시지에 어떻게 매핑되는지를 본다.
 
 ---
 

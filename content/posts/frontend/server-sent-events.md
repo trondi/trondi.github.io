@@ -1,7 +1,7 @@
 ---
 title: "Server-Sent Events(HTTP 위의 단방향 스트림)"
 date: "2026-05-16"
-summary: "polling의 한계를 넘어 서버가 클라이언트에 이벤트를 흘려보내는 가장 단순한 방법인 SSE를, 포맷·EventSource API·자동 재연결·HTTP/2와의 궁합·한계 관점에서 정리했다."
+summary: "polling의 한계를 넘어 서버가 클라이언트에 이벤트를 흘려보내는 가장 단순한 방법인 SSE를 포맷·EventSource API·자동 재연결·HTTP/2 궁합·한계 순으로 정리했다."
 category: "Frontend"
 tags:
   - Network
@@ -75,7 +75,7 @@ data: { "type": "tick", "value": 42 }
 
 - `Content-Type`이 `text/event-stream`이다.
 - `Content-Length`가 없다. 응답이 언제 끝날지 모른다.
-- 본문에 메시지들이 줄단위 텍스트로 계속 흘러온다.
+- 본문에 메시지들이 줄 단위 텍스트로 계속 흘러온다.
 
 브라우저는 `text/event-stream`을 보면 "이건 끊지 말고 계속 읽는 스트림이다"로 이해하고 도착하는 줄을 파싱해서 이벤트로 변환한다.
 
@@ -165,7 +165,7 @@ es.onerror = () => {
 
 ## 자동 재연결: SSE가 polling보다 우월한 핵심 이유
 
-SSE에서 가장 강력한 기능은 **연결이 끊기면 브라우저가 자동으로 다시 연결한다는 점**이다. 별도 코드를 짤 필요가 없다.
+**연결이 끊기면 브라우저가 자동으로 다시 연결한다.** SSE에서 가장 강력한 기능이다. 별도 코드를 짤 필요가 없다.
 
 흐름은 다음과 같다.
 
@@ -236,9 +236,9 @@ async function sendCommand(cmd) {
 
 ## 한계 2: 텍스트 전용
 
-`text/event-stream`이라는 이름이 말해주듯, SSE는 **UTF-8 텍스트만** 전송한다. 바이너리(이미지, 오디오 청크, 압축된 페이로드 등)는 직접 보낼 수 없다.
+`text/event-stream`이라는 이름 그대로 SSE는 **UTF-8 텍스트만** 전송한다. 바이너리(이미지, 오디오 청크, 압축된 페이로드 등)는 직접 보낼 수 없다.
 
-바이너리를 꼭 보내야 하면 Base64로 인코딩해야 하는데, 그 순간 33%의 크기 오버헤드와 인코딩/디코딩 비용이 붙는다. 바이너리가 핵심 데이터라면 WebSocket이 더 맞다.
+바이너리를 꼭 보내야 하면 Base64로 인코딩해야 하는데, 그 순간 크기가 33% 커지는 오버헤드와 인코딩/디코딩 비용이 붙는다. 바이너리가 핵심 데이터라면 WebSocket이 더 맞다.
 
 ---
 
@@ -246,7 +246,7 @@ async function sendCommand(cmd) {
 
 브라우저는 같은 도메인에 동시 HTTP 연결을 6개까지만 허용한다(HTTP/1.1 기준). SSE는 그중 하나를 계속 점유한다. 사용자가 같은 사이트를 **탭 6개** 열고 모두 SSE 연결을 띄우면, 7번째 탭부터는 일반 HTTP 요청도 막힌다.
 
-이 문제는 두 가지 방향으로 해결된다.
+이 문제를 해결하는 방향은 두 가지다.
 
 1. **HTTP/2로 가기**: HTTP/2는 한 TCP 연결 위에서 여러 스트림을 다중화한다. 같은 도메인 동시 연결 한도가 사실상 사라진다.
 2. **여러 탭이 SSE 연결을 공유하기**: SharedWorker 안에 SSE 하나만 두고 받은 이벤트를 BroadcastChannel이나 postMessage로 모든 탭에 뿌리는 패턴. 이 시리즈 [마지막 글](/posts/cross-tab-shared-connection)에서 본격적으로 다룬다.
@@ -326,7 +326,7 @@ polling보다 거의 모든 면에서 우월하지만 WebSocket보다는 제한�
 
 그래서 SSE는 **서버에서 클라이언트로 흘려보내기만 하면 충분한 시나리오**의 기본 선택지로 자리 잡았다. 알림, 진행률, 라이브 피드, AI 응답 스트리밍 같은 자리가 대표적이다. 요즘 LLM API 응답 스트리밍에는 SSE가 거의 표준처럼 쓰인다.
 
-[다음 글](/posts/websocket-handshake-rfc)에서는 양방향 통신이 필요한 경우의 표준인 WebSocket으로 넘어간다. 출발점은 IETF 드래프트 `draft-abarth-websocket-handshake-01`과 그 최종 형태인 `RFC 6455`의 핸드셰이크 분석이다.
+[다음 글](/posts/websocket-handshake-rfc)에서는 양방향 통신이 필요할 때 표준으로 쓰는 WebSocket으로 넘어간다. IETF 드래프트 `draft-abarth-websocket-handshake-01`과 그 최종 형태인 `RFC 6455`의 핸드셰이크를 분석하는 데서 출발한다.
 
 ---
 

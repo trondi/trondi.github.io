@@ -1,7 +1,7 @@
 ---
 title: "Service Worker(origin 단위 네트워크 프록시)"
 date: "2026-10-26"
-summary: "한 탭이나 여러 탭이 아니라 origin 전체에 사는 백그라운드 컨텍스트인 Service Worker를 라이프사이클, fetch 가로채기, Cache 전략, Push API, 흔한 함정 관점에서 정리하고 Worklet 패밀리도 짧게 짚었다."
+summary: "Service Worker는 한 탭이나 여러 탭이 아니라 origin 전체에 사는 백그라운드 컨텍스트다. 이 워커를 라이프사이클, fetch 가로채기, Cache 전략, Push API, 흔한 함정 관점에서 정리하고 Worklet 패밀리도 짧게 짚었다."
 category: "Frontend"
 tags:
   - Browser
@@ -20,7 +20,7 @@ Dedicated Worker는 **한 탭**, Shared Worker는 **같은 origin의 여러 탭*
 
 Service Worker는 한 단계 더 나간다. **origin 전체에 등록된 백그라운드 컨텍스트**다. 탭이 다 닫혀도 살아있고 사용자가 사이트를 다시 열면 브라우저가 자동으로 그 워커를 깨워 다시 일을 시킨다. 그 위에 **네트워크 요청 가로채기**와 **푸시 알림**이 얹혀 있다.
 
-이 글은 Service Worker를 "PWA 만들기" 관점이 아니라 시리즈의 두 축에서 **"어디서 돌릴까"의 가장 멀리 있는 자리**로서 정리한다.
+이 글은 Service Worker를 "PWA 만들기" 관점이 아니라 시리즈의 두 축 중 **"어디서 돌릴까"에서 가장 멀리 있는 자리**로 보고 정리한다.
 
 ---
 
@@ -35,7 +35,7 @@ Service Worker는 한 단계 더 나간다. **origin 전체에 등록된 백그�
 | 무거운 계산을 메인 스레드 밖으로 빼기 | 부적합 (Dedicated Worker) |
 | 같은 사용자의 여러 탭이 한 연결을 공유 | 가능하지만 SharedWorker가 더 단순 |
 
-Service Worker의 본질은 "**브라우저와 네트워크 사이에 끼어드는 프록시**"다. 그 위에 캐시, 푸시, 동기화가 응용된 것이다.
+Service Worker의 본질은 "**브라우저와 네트워크 사이에 끼어드는 프록시**"다. 캐시, 푸시, 동기화는 그 위에 얹은 응용이다.
 
 ---
 
@@ -57,7 +57,7 @@ Service Worker는 일반 인스턴스가 아니라 **등록**한다는 점이 �
 
 ## 라이프사이클: install / activate / fetch
 
-Service Worker는 일반 워커보다 라이프사이클이 풍부하다.
+Service Worker는 일반 워커보다 라이프사이클 단계가 많다.
 
 ```text
 [Registration]
@@ -217,7 +217,7 @@ await caches.delete("static-v0");                // 옛 캐시 삭제
 
 ## Push API + Notifications
 
-Service Worker가 빛나는 다른 자리. 사용자가 사이트를 닫아도 푸시 알림을 받을 수 있다.
+Service Worker가 강점을 보이는 또 다른 자리다. 사용자가 사이트를 닫아도 푸시 알림을 받을 수 있다.
 
 ```js
 // sw.js

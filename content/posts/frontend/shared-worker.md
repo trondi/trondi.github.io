@@ -36,13 +36,13 @@ Shared Worker를 한 줄로 요약하면 이렇다. "**같은 origin의 모든 �
 
 | 상황 | Shared Worker가 맞는가 |
 |---|---|
-| 같은 사용자의 여러 탭이 하나의 WebSocket/SSE 연결을 공유해야 함 | 적합 (단, Android Chrome은 미지원) |
+| 같은 사용자의 여러 탭이 하나의 WebSocket/SSE 연결을 공유해야 함 | 적합 (단, 구버전 Android Chrome 등 일부 브라우저는 미지원) |
 | 한 탭에서만 쓰는 무거운 계산 | 부적합 (Dedicated Worker) |
 | 탭을 모두 닫아도 살아있어야 하는 백그라운드 작업 | 부적합 (Service Worker) |
 | 푸시 알림을 받고 싶음 | 부적합 (Service Worker) |
 | Cross-tab 메시지 브로드캐스트만 필요함 | 부적합 (BroadcastChannel이 더 가벼움) |
 
-Shared Worker는 **상태와 코드를 들고 있어야 하는** cross-tab 공유가 필요할 때의 도구다. 메시지만 주고받으면 될 때는 다른 도구가 더 가볍다.
+Shared Worker는 **상태와 코드를 들고 있어야 하는** cross-tab 공유가 필요할 때 쓰는 도구다. 메시지만 주고받으면 될 때는 다른 도구가 더 가볍다.
 
 ---
 
@@ -56,7 +56,7 @@ Shared Worker는 **상태와 코드를 들고 있어야 하는** cross-tab 공�
 | 인스턴스화 | `new Worker(url)` | `new SharedWorker(url, name)` |
 | 통신 진입점 | `self.onmessage` | `self.onconnect` → `MessagePort` |
 | 종료 시점 | 만든 탭이 닫히면 | 사용하는 모든 탭이 닫히면 |
-| Android Chrome | 지원 | **미지원** |
+| Android Chrome | 지원 | **148부터 지원** |
 
 같은 점도 있다.
 
@@ -75,13 +75,13 @@ Shared Worker는 **상태와 코드를 들고 있어야 하는** cross-tab 공�
 2. 같은 URL
 3. 같은 name (생략 가능, 생략하면 빈 문자열)
 
-이 조건이 충족되는 모든 탭은 **이미 떠 있는 워커가 있으면 거기에 연결**하고, 없으면 **새로 만든다**. 즉 두 번째 탭이 같은 SharedWorker를 만들 때 워커가 또 생기는 게 아니라, 기존 워커에 또 다른 `MessagePort`로 붙는다.
+이 조건이 충족되는 모든 탭은 **이미 떠 있는 워커가 있으면 거기에 연결**하고, 없으면 **새로 만든다**. 즉 두 번째 탭이 같은 SharedWorker를 만들 때 워커가 또 생기는 게 아니라, 기존 워커에 새 `MessagePort`로 붙는다.
 
 ---
 
 ## 메시지 채널은 MessagePort 기반이다
 
-Dedicated Worker는 메인 ↔ 워커가 1:1이라서 `worker.postMessage(...)`와 `self.onmessage`만으로 충분했다. Shared Worker는 여러 탭이 붙기 때문에 채널이 N개 필요하다. 그래서 `MessagePort`로 추상화된다.
+Dedicated Worker는 메인 ↔ 워커가 1:1이라서 `worker.postMessage(...)`와 `self.onmessage`만으로 충분했다. Shared Worker는 여러 탭이 붙기 때문에 채널이 N개 필요하다. 그래서 채널을 `MessagePort`로 추상화한다.
 
 ### 워커 안: onconnect
 
@@ -102,7 +102,7 @@ self.onconnect = (e) => {
 };
 ```
 
-새 탭이 연결할 때마다 `connect` 이벤트가 발생하고 그 안의 `e.ports[0]`이 그 탭과의 채널이다. `ports` 컬렉션에 추가해 두면 워커가 누구와 연결되어 있는지 추적할 수 있다.
+새 탭이 연결할 때마다 `connect` 이벤트가 발생하고 그 안의 `e.ports[0]`이 그 탭과 이어진 채널이다. `ports` 컬렉션에 추가해 두면 워커가 누구와 연결되어 있는지 추적할 수 있다.
 
 ### 탭 쪽: SharedWorker.port
 
@@ -197,7 +197,7 @@ Tab B 닫힘 → SharedWorker 종료 가능 상태
 
 ## 안에서 쓸 수 있는 API
 
-`SharedWorkerGlobalScope`는 `WorkerGlobalScope`를 상속한다. Dedicated와 같은 API 세트에 `onconnect` 이벤트가 추가된 모양이다.
+`SharedWorkerGlobalScope`는 `WorkerGlobalScope`를 상속한다. Dedicated와 같은 API에 `onconnect` 이벤트가 추가된 모양이다.
 
 | 카테고리 | 사용 가능 |
 |---|---|
@@ -212,17 +212,17 @@ Tab B 닫힘 → SharedWorker 종료 가능 상태
 
 ---
 
-## Android Chrome 미지원: 가장 큰 함정
+## 브라우저 지원: 오래 발목을 잡은 함정
 
-Shared Worker의 가장 큰 제약은 **Android Chrome에서 동작하지 않는다는 점**이다. Safari는 5~6 시절 지원했다가 7에서 뺐고, 2022년 Safari 16에서 데스크톱과 iOS 모두 다시 지원하기 시작했다. 반면 Android Chrome은 아직 지원하지 않는다.
+Shared Worker의 가장 큰 제약은 오랫동안 **모바일 브라우저 지원**이었다. Safari는 5~6 시절 지원했다가 7에서 뺐고, 2022년 Safari 16에서 데스크톱과 iOS 모두 다시 지원하기 시작했다. Android Chrome은 더 늦어서 **Chrome 148**에서야 지원이 들어왔다. 지금은 주요 브라우저의 최신 버전에서 대부분 동작하지만, 148 미만의 Android Chrome이나 MDN 호환성 표에서 아직 미지원으로 나오는 Samsung Internet 같은 브라우저가 남아 있다.
 
-웹앱이 모바일 사용자를 무시할 수 없다면, Shared Worker만으로는 cross-tab 공유 기능을 완성할 수 없다. [시리즈 마지막 글](/posts/cross-tab-shared-connection)에서 다룰 **BroadcastChannel + Web Locks 리더 선출** 패턴이 이 경우의 표준 대안이다.
+이런 환경의 사용자를 무시할 수 없다면 Shared Worker만으로는 cross-tab 공유 기능을 완성할 수 없다. [시리즈 마지막 글](/posts/cross-tab-shared-connection)에서 다룰 **BroadcastChannel + Web Locks 리더 선출** 패턴이 이 경우의 표준 대안이다.
 
 ```text
 [ 환경별 cross-tab 공유 전략 ]
 
 Chrome / Firefox / Safari  →  SharedWorker가 가장 단순
-Android Chrome     →  BroadcastChannel + Web Locks
+미지원 브라우저   →  BroadcastChannel + Web Locks
 모든 환경 단일 코드 →  BroadcastChannel + Web Locks (SharedWorker 대신)
 ```
 
@@ -279,7 +279,7 @@ WebSocket도 같은 패턴을 쓸 수 있고 그쪽은 추가로 **재연결 책
 
 ## 다음: 탭을 모두 닫아도 살아있어야 한다면
 
-Shared Worker는 **모든 탭이 닫히면 사라진다**는 한계가 있다. 푸시 알림을 받거나, 백그라운드에서 캐시를 갱신하거나, 오프라인에서 네트워크 요청을 가로채는 일은 SharedWorker로 불가능하다.
+Shared Worker는 **모든 탭이 닫히면 사라진다**는 한계가 있다. 푸시 알림을 받거나, 백그라운드에서 캐시를 갱신하거나, 오프라인에서 네트워크 요청을 가로채는 일은 SharedWorker로는 할 수 없다.
 
 탭과 무관하게 origin 단위로 살아남고 브라우저가 필요할 때 깨워서 일을 시킬 수 있는 워커가 [다음 글](/posts/service-worker)의 주제인 `Service Worker`다.
 
