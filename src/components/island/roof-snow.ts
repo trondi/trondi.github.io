@@ -116,11 +116,40 @@ export function buildRoofSnow(template: THREE.Object3D, opts: { minUp?: number; 
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         if (!has(i + di, j + dj) || !joined(k, (j + dj) * nx + i + di)) edge = true;
       }
-      const bump = T * (0.7 + 0.6 * noise(px / size * 6, pz / size * 6));
+      // 너무 뾰족해지지 않게 높낮이는 작게, 그리고 아래에서 한 번 더 고르게 편다
+      const bump = T * (0.88 + 0.24 * noise(px / size * 4, pz / size * 4));
       const l = rim[k] ? -T * 0.55 : edge ? bump * 0.7 : bump;
       vid[k] = pos.length / 3;
       pos.push(px, roof[k] + l, pz);
       lift.push(rim[k] ? T * 0.35 : l);
+    }
+  }
+  // 이웃과 높이를 평균 내 부드럽게 (두 번) — 지붕 면에서 떨어진 높이(lift)만 고른다
+  for (let pass = 0; pass < 2; pass++) {
+    const next = lift.slice();
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i, v = vid[k];
+        if (v < 0 || rim[k]) continue;
+        let sum = lift[v], cnt = 1;
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const kk = (j + dj) * nx + i + di;
+          const w = i + di >= 0 && j + dj >= 0 && i + di < nx && j + dj < nz ? vid[kk] : -1;
+          if (w >= 0 && !rim[kk] && joined(k, kk)) {
+            sum += lift[w];
+            cnt++;
+          }
+        }
+        next[v] = sum / cnt;
+      }
+    }
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i, v = vid[k];
+        if (v < 0 || rim[k]) continue;
+        pos[v * 3 + 1] += next[v] - lift[v];
+        lift[v] = next[v];
+      }
     }
   }
   const index: number[] = [];
