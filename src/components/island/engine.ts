@@ -739,7 +739,7 @@ export async function createIsland(
     o.rotation.y = h.rot;
     scene.add(o);
     colliders.push({ ...houseSpot(h.id, -0.2), r: 1.2 });
-    addTarget({ obj: o, pos: { x: h.x, z: h.z }, reach: 2.0, act: () => cb.onToast(`🏠 ${h.label}이에요`) }, 1.2, 3.0);
+    addTarget({ obj: o, pos: { x: h.x, z: h.z }, reach: 2.0, act: () => visitHouse(h.id, h.label) }, 1.2, 3.0);
     const glowSpot = houseSpot(h.id, 1.5);
     const g = glowSprite(0xffc56b, 2.2);
     g.position.set(glowSpot.x, groundHeight(glowSpot.x, glowSpot.z) + 0.9, glowSpot.z);
@@ -3066,6 +3066,17 @@ export async function createIsland(
     }
   };
   document.addEventListener("visibilitychange", onVisibility);
+
+  /** 주민 집 구경 — 누구네 집인지 알려 주고, 오늘 다녀온 집으로 기록한다 (주민들이 그 집 이야기를 한다) */
+  function visitHouse(id: string, label: string) {
+    cb.onToast(`🏠 ${label}이에요`);
+    const day = today();
+    if (save.houseVisits?.day !== day) save.houseVisits = { day, ids: [] };
+    if (!save.houseVisits.ids.includes(id)) {
+      save.houseVisits.ids.push(id);
+      persist();
+    }
+  }
 
   /** 실제 날씨가 바뀌면 — 눈이 쌓이기 시작하거나 그치면 섬을 다시 꾸민다 (그 안에서 입자도 다시 만든다) */
   const applyWeather = (kind: WeatherKind | null) => {

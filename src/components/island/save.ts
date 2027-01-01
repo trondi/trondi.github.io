@@ -141,6 +141,8 @@ export type IslandSave = {
   shells?: Record<string, number>;
   /** 오늘 바닷가에 놓인 조개 중 이미 주운 것의 번호 — 날이 바뀌면 새로 놓인다 */
   beach?: { day: string; picked: number[] };
+  /** 오늘 구경한 주민 집 (주민 id) — 주민들이 그 집 이야기를 한다 */
+  houseVisits?: { day: string; ids: string[] };
 };
 
 const KEY = "trond-island:v1";
