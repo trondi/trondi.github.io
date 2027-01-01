@@ -53,7 +53,7 @@ export function SwarmDeployFlowDiagram() {
         >
           <p className="text-xs font-semibold text-foreground/80">개발자</p>
           <p className="mt-1 font-mono text-[11px] text-muted-foreground">
-            git push origin pandora/master
+            git push origin admin/master
           </p>
         </div>
 
@@ -98,7 +98,7 @@ export function SwarmDeployFlowDiagram() {
             Harbor registry
           </p>
           <p className="mt-1 font-mono text-[11px] text-foreground/70">
-            pandora-front:latest 갱신
+            admin-front:latest 갱신
           </p>
         </div>
 
@@ -133,7 +133,7 @@ export function SwarmDeployFlowDiagram() {
             Swarm rolling update · 한 번에 1개씩 교체
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {["work02", "work03"].map((node) => (
+            {["node-1", "node-2"].map((node) => (
               <div
                 key={node}
                 className="rounded-lg border p-2.5 text-center"

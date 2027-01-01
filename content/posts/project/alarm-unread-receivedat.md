@@ -157,8 +157,8 @@ if (stored < EPOCH_MIN) localStorage.removeItem(key); // 옛 seq 값 → 청소
 그러다 방향을 바꿨다. **키 이름을 바꾸면 판별이 필요 없다.**
 
 ```
-padion_last_read_noti_seq  →  padion_last_read_noti_ts
-padion_latest_noti_seq     →  padion_latest_noti_ts
+last_read_noti_seq  →  last_read_noti_ts
+latest_noti_seq     →  latest_noti_ts
 ...
 ```
 

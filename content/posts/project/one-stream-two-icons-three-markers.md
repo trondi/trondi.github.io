@@ -104,11 +104,11 @@ alarm-read-markers
 이렇게 하면 규칙 세 개가 전부 성립한다. 마커 수를 세어보면 읽음 마커 3개(noti.lastRead, cmd.lastRead, bellCmdLastRead)에 수신 마커 2개(채널별 latest, 새로고침 복원용)를 더해 **localStorage 키 5개**가 된다.
 
 ```
-padion_last_read_noti_ts         종의 noti축 읽음
-padion_last_read_cmd_at_noti_ts  종의 cmd축 읽음 (독립 마커)
-padion_last_read_cmd_ts          User Request 아이콘 읽음
-padion_latest_noti_ts            noti 최신 수신 (복원용)
-padion_latest_cmd_ts             cmd 최신 수신 (복원용)
+last_read_noti_ts         종의 noti축 읽음
+last_read_cmd_at_noti_ts  종의 cmd축 읽음 (독립 마커)
+last_read_cmd_ts          User Request 아이콘 읽음
+latest_noti_ts            noti 최신 수신 (복원용)
+latest_cmd_ts             cmd 최신 수신 (복원용)
 ```
 
 ### 곁가지 - 워커는 localStorage에 손이 안 닿는다
