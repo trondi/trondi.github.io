@@ -1,9 +1,9 @@
 import type * as THREE from "three";
 
 /**
- * 눈 표면 — 텍스처를 되풀이해 깔면 같은 무늬가 반복돼 보여서, 화면의 점마다 실제 위치(월드 좌표)로
- * 노이즈를 계산한다. 큰 눈더미의 푸른 그늘, 중간 크기 둔덕과 잔결의 요철(법선을 흔든다), 자리마다 다른
- * 반짝임을 만든다. 재질의 기존 onBeforeCompile(땅 휘기 등) 뒤에 이어 붙인다.
+ * 눈 표면 (매끈한 솜눈) — 텍스처를 되풀이해 깔면 같은 무늬가 반복돼 보여서, 화면의 점마다 실제 위치
+ * (월드 좌표)로 노이즈를 계산한다. 잔결·요철 없이 수 미터 크기 눈더미의 옅은 푸른 그늘과 아주 완만한
+ * 기복만 두고, 자리마다 다른 작은 반짝임을 더한다. 재질의 기존 onBeforeCompile(땅 휘기 등) 뒤에 이어 붙인다.
  *
  * mask "full": 전부 눈 (지붕 눈) · "white": 정점 색이 하얀 곳만 (눈 덮인 땅)
  */
@@ -47,20 +47,17 @@ export function applySnowSurface(m: THREE.Material, opts: { mask: "full" | "whit
       "vSnowWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>",
     )}`;
     shader.fragmentShader = `${GLSL}\n${shader.fragmentShader}`
-      // 색 — 큰 눈더미의 그늘(살짝 푸르게)과 잔결의 밝기 차
+      // 색 — 큰 눈더미의 옅은 푸른 그늘만 (잔결 없이 매끈하게)
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
   float snMask = ${mask};
-  vec2 snP = vSnowWorld.xz * ${s};
-  float snBig = snFbm(snP * 0.35);
-  float snMid = snFbm(snP * 2.3 + 7.1);
-  float snFine = snNoise(snP * 8.0);
-  vec3 snTint = mix(vec3(0.84, 0.89, 0.97), vec3(1.0), smoothstep(0.28, 0.72, snBig)) * (0.96 + 0.06 * snMid);
+  float snBig = snFbm(vSnowWorld.xz * ${s} * 0.35);
+  vec3 snTint = mix(vec3(0.88, 0.92, 0.98), vec3(1.0), smoothstep(0.3, 0.7, snBig));
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * snTint, snMask);
-  float snH = snBig * 0.6 + snMid * 0.9 + snFine * 0.12;`,
+  float snH = snBig * 0.25;`,
       )
-      // 요철 — 노이즈 높이의 기울기로 법선을 흔든다
+      // 기복 — 눈더미 높이의 기울기로 법선을 아주 살짝만 흔든다
       .replace(
         "#include <normal_fragment_maps>",
         `#include <normal_fragment_maps>
