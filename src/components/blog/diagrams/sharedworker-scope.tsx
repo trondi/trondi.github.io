@@ -64,7 +64,7 @@ export function SharedworkerScopeDiagram() {
                 <span>--→</span>
               </div>
               <Box
-                label="PadionAlarmWorker (1개)"
+                label="AlarmWorker (1개)"
                 sub="setupSSE: 이미 연결됨 → no-op"
                 tone="worker"
               />
@@ -83,14 +83,14 @@ export function SharedworkerScopeDiagram() {
               <div className="flex flex-wrap items-center gap-3">
                 <Box label="docker 탭들" sub="isK8s = false" />
                 <div className="text-sm font-bold text-muted-foreground">--→</div>
-                <Box label="PadionAlarmWorker" sub="name: 'PadionAlarmWorker'" tone="worker" />
+                <Box label="AlarmWorker" sub="name: 'AlarmWorker'" tone="worker" />
                 <div className="text-sm font-bold text-muted-foreground">--→</div>
                 <Box label="SSE" sub="/alarm/connect" tone="server" />
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <Box label="k8s 탭들" sub="isK8s = true" />
                 <div className="text-sm font-bold text-muted-foreground">--→</div>
-                <Box label="PadionAlarmWorker-k8s" sub="name: 'PadionAlarmWorker-k8s'" tone="worker" />
+                <Box label="AlarmWorker-k8s" sub="name: 'AlarmWorker-k8s'" tone="worker" />
                 <div className="text-sm font-bold text-muted-foreground">--→</div>
                 <Box label="SSE" sub="/k8s/alarm/connect" tone="server" />
               </div>

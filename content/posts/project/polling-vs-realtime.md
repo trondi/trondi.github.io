@@ -40,17 +40,17 @@ short/long이 내부에서 어떻게 동작하는지 — 서버가 응답을 어
 
 → [HTTP polling과 long polling(실시간 통신의 출발점)](/posts/http-polling-and-long-polling)
 
-이 글은 그 개념을 전제로, **padion에서 실제로 무엇을 골랐는지**에 집중한다.
+이 글은 그 개념을 전제로, **이 프로젝트에서 실제로 무엇을 골랐는지**에 집중한다.
 
 ---
 
-## padion의 선택 — Cluster 설치 상태에 Short Polling
+## 우리 프로젝트의 선택 — Cluster 설치 상태에 Short Polling
 
 클러스터를 새로 설치하면 노드별로 컴포넌트가 순차적으로 배포된다. 설치 진행 상태를 화면에 보여줘야 했다. Task가 어느 노드에서 어떤 상태인지 (running / preparing / failed 등) 표시한다.
 
 ### 코드
 
-[`ClusterStatusController.tsx`](apps/pandora-frontend/src/app/docker/cluster/controller/form/install/ClusterStatusController.tsx) 에서 React Query의 `refetchInterval` 옵션 하나로 polling을 구현했다.
+`ClusterStatusController.tsx` 에서 React Query의 `refetchInterval` 옵션 하나로 polling을 구현했다.
 
 ```ts
 const { data: clusterStatusData, isLoading } = useQuery({

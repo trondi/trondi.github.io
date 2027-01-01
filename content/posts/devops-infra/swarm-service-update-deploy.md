@@ -23,12 +23,24 @@ featured: false
 
 어느 날 이런 배포 절차를 물려받았다.
 
-1. `pandora/master`에 push하면 GitLab Runner가 알아서 배포 서버에 뜬다.
+1. `admin/master`에 push하면 GitLab Runner가 알아서 배포 서버에 뜬다.
 2. 그런데 그것만으로는 운영 서버에 반영이 **안 된다.** 이 명령을 **손으로 한 번 더** 쳐야 한다:
 
 ```bash
-docker service update --image=<harbor>/pandora/pandora-front:latest --force padion-system_pandora-front
+docker service update --image=<harbor>/admin/admin-front:latest --force acme-system_admin-front
 ```
+
+> **예시 이름 안내:** 이 글에 나오는 프로젝트와 서버 이름은 모두 예시로 바꾼 것이다. `acme`는 기술 문서에서 가상의 회사를 가리킬 때 관례로 쓰는 이름으로, 한국어 예시의 "홍길동"과 비슷하다. 인증서 발급에 쓰는 ACME 프로토콜과는 관계없다.
+
+| 예시 이름 | 무엇을 가리키나 |
+|---|---|
+| `acme` | 전체 시스템 이름 |
+| `acme-system` | Swarm Stack 이름. 여러 서비스를 묶은 단위 |
+| `admin` | 시스템 안의 앱 이름이자 Harbor 프로젝트 이름 |
+| `admin-front` | Swarm Service 이름이자 이미지 이름 |
+| `acme-system_admin-front` | Swarm이 Stack과 Service 이름을 이어 붙인 전체 서비스 이름 |
+| `admin/master` | push하면 CI가 도는 git 브랜치 |
+| `node-1`, `node-2` | 컨테이너가 실행되는 서버(노드) |
 
 처음엔 이게 이해가 안 됐다. **push하면 CI가 다 해주는 거 아니었나? 왜 명령을 또 쳐야 하지?** 그리고 "쿠버네티스 replica로 띄운다"고 전해 들었는데, 정작 명령어는 `docker service`다. 이 둘의 정체부터 하나씩 풀어보자.
 
@@ -38,7 +50,7 @@ docker service update --image=<harbor>/pandora/pandora-front:latest --force padi
 
 가장 흔한 오해부터 짚는다. `docker service update ...`는 **Docker Swarm** 명령이다. 쿠버네티스라면 `kubectl`을 썼을 것이다.
 
-서비스 이름 `padion-system_pandora-front`의 구조도 단서다. Swarm은 Stack으로 배포하면 서비스 이름을 **`<stack 이름>_<service 이름>`** 으로 짓는다. 즉 이건 `padion-system`이라는 Stack 안의 `pandora-front` 서비스다.
+서비스 이름 `acme-system_admin-front`의 구조도 단서다. Swarm은 Stack으로 배포하면 서비스 이름을 **`<stack 이름>_<service 이름>`** 으로 짓는다. 즉 이건 `acme-system`이라는 Stack 안의 `admin-front` 서비스다.
 
 개념(여러 노드에 replica로 복제)은 K8s와 비슷하지만 명령어·설정 방식이 다르다. Swarm의 Service ↔ K8s의 Deployment 관계는 [Swarm 개념 글](./docker-swarm)에서 정리했다.
 
@@ -54,7 +66,7 @@ swarm-deploy-flow
 
 ### 트랙 1 — 자동 (push 시 GitLab CI)
 
-`.gitlab-ci.yml`은 `pandora/master` push에만 반응해 세 스테이지를 돈다.
+`.gitlab-ci.yml`은 `admin/master` push에만 반응해 세 스테이지를 돈다.
 
 ```yaml
 stages:
@@ -74,7 +86,7 @@ stages:
 그래서 운영 반영은 **사람이 명령 한 줄로 트리거**한다.
 
 ```bash
-docker service update --image=<harbor>/pandora/pandora-front:latest --force padion-system_pandora-front
+docker service update --image=<harbor>/admin/admin-front:latest --force acme-system_admin-front
 ```
 
 이 한 줄이 Swarm의 운영 서비스를 새 이미지로 롤링 교체한다. 그런데 여기서 `--force`가 왜 필요할까?
@@ -88,7 +100,7 @@ Swarm은 서비스의 이미지 참조가 **바뀌었을 때만** 재배포한�
 ```
 CI가 새 이미지를 push해도
   → Harbor의 다이제스트(내용)는 바뀌지만
-  → 태그 문자열은 여전히 "pandora-front:latest"
+  → 태그 문자열은 여전히 "admin-front:latest"
   → Swarm 입장에선 "이미지 참조가 그대로네" → 아무것도 안 함
 ```
 
@@ -108,9 +120,9 @@ CI가 새 이미지를 push해도
 "replica로 띄운다"는 말 때문에 **서비스가 2개 떠 있다**고 오해하기 쉽다. 실제로는 **서비스 1개 + replica(컨테이너) 2개**다.
 
 ```
-Service: padion-system_pandora-front   (replicas = 2)   ← 설계도 1개
-   ├── Task 1 → work02 노드의 컨테이너
-   └── Task 2 → work03 노드의 컨테이너
+Service: acme-system_admin-front   (replicas = 2)   ← 설계도 1개
+   ├── Task 1 → node-1 노드의 컨테이너
+   └── Task 2 → node-2 노드의 컨테이너
 ```
 
 - **Service** = "이 이미지를 2벌 띄워라"라는 명세 (실제 프로세스가 아님)
@@ -120,8 +132,8 @@ Service: padion-system_pandora-front   (replicas = 2)   ← 설계도 1개
 `docker service ls`로 보면 서비스는 **한 줄**, `REPLICAS` 칸이 `2/2`로 나온다.
 
 ```
-NAME                          MODE         REPLICAS               IMAGE
-padion-system_pandora-front   replicated   2/2 (max 1 per node)   .../pandora-front:latest
+NAME                      MODE         REPLICAS               IMAGE
+acme-system_admin-front   replicated   2/2 (max 1 per node)   .../admin-front:latest
 ```
 
 `2/2 (max 1 per node)`는 "replica 2개를 서로 다른 노드에 하나씩"이라는 뜻이다. Service·Task 개념은 [Swarm 글](./docker-swarm)에서 더 다뤘다.
@@ -133,7 +145,7 @@ padion-system_pandora-front   replicated   2/2 (max 1 per node)   .../pandora-fr
 명령은 **manager 노드 한 곳에서만** 친다. 그 뒤는 Swarm이 알아서 한다.
 
 1. **선언 갱신**: manager가 서비스의 "원하는 상태(desired state)"를 "이제 latest로 다시 띄워라"로 바꾼다.
-2. **롤링 교체**: 스케줄러가 Task를 **하나씩** 교체한다. 기본값(`--update-parallelism 1`) 기준으로 보면, work02의 옛 컨테이너를 멈추고 제거한 뒤 work02가 Harbor에서 latest를 **pull**해 새 컨테이너를 시작하고, 그게 뜨면 work03도 동일하게 교체된다.
+2. **롤링 교체**: 스케줄러가 Task를 **하나씩** 교체한다. 기본값(`--update-parallelism 1`) 기준으로 보면, node-1의 옛 컨테이너를 멈추고 제거한 뒤 node-1이 Harbor에서 latest를 **pull**해 새 컨테이너를 시작하고, 그게 뜨면 node-2도 동일하게 교체된다.
 3. 각 노드의 **dockerd(에이전트)** 가 자기 몫을 실행한다. 그래서 명령은 한 번인데 두 노드가 다 갱신된다.
 
 한 번에 하나씩 교체하므로 한쪽이 잠깐 내려가도 다른 쪽이 트래픽을 받아 **무중단에 가깝게** 배포된다.
@@ -145,21 +157,21 @@ padion-system_pandora-front   replicated   2/2 (max 1 per node)   .../pandora-fr
 배포가 어떻게 진행됐는지는 `docker service ps`에 다 남는다.
 
 ```bash
-docker service ps padion-system_pandora-front
+docker service ps acme-system_admin-front
 ```
 
 ```
-ID       NAME                             NODE     DESIRED   CURRENT STATE
-wdphu…   padion-system_pandora-front.1    work02   Running   Running 11 days ago
-qxu7t…    \_ pandora-front.1              work02   Shutdown  Shutdown 11 days ago
-zx4s6…    \_ pandora-front.1              work02   Shutdown  Shutdown 11 days ago
-x6pdm…   padion-system_pandora-front.2    work03   Running   Running 11 days ago
-r6pqv…    \_ pandora-front.2              work03   Shutdown  Failed 11 days ago  "No such container…"
+ID       NAME                         NODE     DESIRED   CURRENT STATE
+wdphu…   acme-system_admin-front.1    node-1   Running   Running 11 days ago
+qxu7t…    \_ admin-front.1            node-1   Shutdown  Shutdown 11 days ago
+zx4s6…    \_ admin-front.1            node-1   Shutdown  Shutdown 11 days ago
+x6pdm…   acme-system_admin-front.2    node-2   Running   Running 11 days ago
+r6pqv…    \_ admin-front.2            node-2   Shutdown  Failed 11 days ago  "No such container…"
 ```
 
 읽는 법:
 
-- `.1`, `.2`는 **replica 번호**. 지금은 각각 work02, work03에서 Running.
+- `.1`, `.2`는 **replica 번호**. 지금은 각각 node-1, node-2에서 Running.
 - `\_`로 들여쓴 줄들은 **과거 Task 이력**이다. `--force`나 이미지 갱신 때마다 새 Task를 만들고 옛 Task를 Shutdown시키는데, 그 흔적이 쌓인 것이다. `\_`가 여러 개면 그만큼 여러 번 재배포했다는 뜻.
 - `.2`의 `Failed "No such container"`는 교체 중 옛 컨테이너가 이미 사라진 상태에서 난 정리 흔적이다. 지금 최상단이 정상 Running이면 문제없다.
 
