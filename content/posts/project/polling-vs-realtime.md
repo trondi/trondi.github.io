@@ -1,7 +1,7 @@
 ---
 title: "Polling, SSE, WebSocket — 클러스터 설치 상태에 무엇을 골랐나"
 date: "2026-05-31"
-summary: "실시간 알람은 SSE를 골랐는데, 클러스터 설치 상태 화면에서는 Short Polling을 골랐다. 같은 '서버 → 클라이언트 실시간' 문제인데 왜 선택이 달랐는지 정리했다."
+summary: "실시간 알람에는 SSE를 쓰는데, 클러스터 설치 상태 화면에서는 Short Polling을 골랐다. 같은 '서버 → 클라이언트 실시간' 문제인데 왜 선택이 달랐는지 정리했다."
 category: "Project"
 tags:
   - Polling
@@ -14,7 +14,7 @@ featured: false
 
 # Polling, SSE, WebSocket — 클러스터 설치 상태에 무엇을 골랐나
 
-알람 시스템에서는 [SSE를 골랐다](/posts/sse-shared-worker-in-practice). 그런데 같은 프로젝트의 클러스터 설치 상태 화면에서는 **Short Polling**을 선택했다.
+알람 시스템에서는 [SSE를 쓴다](/posts/sse-shared-worker-in-practice). 그런데 같은 프로젝트의 클러스터 설치 상태 화면에서는 **Short Polling**을 선택했다.
 
 둘 다 "서버에서 상태가 바뀌면 화면에 반영한다"는 같은 요구사항인데 왜 다른 선택을 했는지, 그리고 Polling을 고를 때 어떤 기준으로 short / long을 결정하는지 정리한다.
 
@@ -77,7 +77,7 @@ const { data: clusterStatusData, isLoading } = useQuery({
 
 ### 왜 Short Polling이었나
 
-알람 시스템은 SSE를 골랐는데 여기서는 왜 Polling이었을까.
+알람 시스템은 SSE를 쓰는데 여기서는 왜 Polling이었을까.
 
 | 기준 | 알람 시스템 | 클러스터 설치 상태 |
 |---|---|---|
@@ -250,6 +250,6 @@ Polling은 종종 "구식"으로 취급되지만 — 짧고 유한한 모니터�
 
 - [HTTP polling과 long polling(실시간 통신의 출발점)](/posts/http-polling-and-long-polling): polling 동작 메커니즘 상세
 - [SSE와 Shared Worker — 실시간 통신의 두 가지 접근](/posts/sse-shared-worker)
-- [실무에서 SSE + Shared Worker를 도입하며 마주친 것들](/posts/sse-shared-worker-in-practice)
+- [SSE + Shared Worker 알림 모듈을 다시 작성하며 마주친 것들](/posts/sse-shared-worker-in-practice)
 - [Next.js에서 SSE와 WebSocket은 Proxy로 처리해도 될까](/posts/nextjs-proxy-sse-websocket)
 - [TanStack Query — Refetching](https://tanstack.com/query/latest/docs/framework/react/guides/refetching)

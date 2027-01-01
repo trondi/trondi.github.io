@@ -20,7 +20,7 @@ seriesOrder: 1
 
 헤더의 알림 종은 "내가 마지막으로 읽은 뒤로 새 알람이 왔는가?"를 표시한다.
 SSE 연결을 SharedWorker가 독점하고 각 탭이 MessagePort로 붙는 전체 구조는
-[실무에서 SSE + Shared Worker를 도입하며 마주친 것들](/posts/sse-shared-worker-in-practice)에 정리해뒀고,
+[SSE + Shared Worker 알림 모듈을 다시 작성하며 마주친 것들](/posts/sse-shared-worker-in-practice)에 정리해뒀고,
 이 글은 그중 읽음 판정 기준 하나만 파고든다.
 
 기존 구현은 백엔드가 주는 **일련번호(seq)** 비교였다.
