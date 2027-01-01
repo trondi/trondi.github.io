@@ -15,6 +15,7 @@ import { buildHouseXmas, buildWreath } from "./house-xmas";
 import { SHELLS_PER_DAY, SHELL_BY_ID, type ShellKind, buildLantern, buildShell, daySeed, pickShellKind } from "./shells";
 import type { SnowmanId } from "./snowman";
 import { buildSnowman } from "./xmas-decor";
+import { buildShopStall, shopSignTexture } from "./shop-model";
 import { NavGrid, type Point } from "./pathfind";
 import { GIFT_COLORS, GIFT_COUNT, type GiftReward, openGift } from "./gifts";
 import { type TreeKind, type TreeOpts, buildTree, xmasTreeBulbMat } from "./tree-model";
@@ -36,6 +37,7 @@ export type InteractEvent =
   | { kind: "mail" }
   | { kind: "board" }
   | { kind: "house" }
+  | { kind: "shop" }
   | { kind: "flower"; stage: number }
   | { kind: "tree"; dropped: GroundType[] }
   | { kind: "snowman"; id: SnowmanId }
@@ -106,6 +108,8 @@ const isHolidaySeason = (d = new Date()) => d.getMonth() >= 10 || (d.getMonth() 
  *  카메라가 남쪽(+z)에서 비추므로 rot≈0이면 문이 정면을 본다 (광장 쪽으로 살짝 틀어 둠) */
 const HOUSE = { x: -4.4, z: -3.7, rot: 0.12, scale: 0.95 };
 const MAILBOX = { x: -1.8, z: -1.5 };
+/** 섬 상점 가판대 — 광장 남서쪽 빈터, 시작 지점 쪽을 보고 선다 */
+const SHOP = { x: -3.5, z: 2.0, rot: 0.3 };
 const BOARD = { x: 0.7, z: -3.7 };
 const WELL = { x: -7.4, z: 2.9 };
 const NPC_HOME = { x: -1.6, z: 1.4, r: 2.6 };
@@ -701,6 +705,24 @@ export async function createIsland(
     // 작은 장식이라 그림자는 드리우지 않는다
     houseXmas.group.traverse((c) => (c.castShadow = false));
   }
+
+  // 섬 상점 — 가판대를 탭하면 사고팔기 창이 열린다
+  const shopAt = (d: number, side = 0) => {
+    const sn = Math.sin(SHOP.rot), cs = Math.cos(SHOP.rot);
+    return { x: SHOP.x + sn * d + cs * side, z: SHOP.z + cs * d - sn * side };
+  };
+  const shop = curveAll(buildShopStall(cachedStd, std("#ffffff", { map: shopSignTexture(), flatShading: false })));
+  shop.position.set(SHOP.x, groundHeight(SHOP.x, SHOP.z), SHOP.z);
+  shop.rotation.y = SHOP.rot;
+  scene.add(shop);
+  colliders.push({ ...shopAt(0, -0.6), r: 0.95 }, { ...shopAt(0, 0.6), r: 0.95 });
+  // 밤에는 차양 아래가 따뜻하게 밝다
+  const shopGlow = glowSprite(0xffc56b, 2.4);
+  const shopGlowAt = shopAt(0.9);
+  shopGlow.position.set(shopGlowAt.x, groundHeight(shopGlowAt.x, shopGlowAt.z) + 1.5, shopGlowAt.z);
+  scene.add(shopGlow);
+  residentGlows.push(shopGlow);
+  addTarget({ obj: shop, pos: { x: SHOP.x, z: SHOP.z }, reach: 1.9, act: () => cb.onInteract({ kind: "shop" }) }, 1.3, 2.6);
 
   // 우편함 (직접 만든 모델)
   const mailbox = new THREE.Group();

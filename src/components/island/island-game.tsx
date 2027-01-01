@@ -13,13 +13,14 @@ import type { GiftReward } from "./gifts";
 import { SPECIES, SPECIES_BY_ID } from "./fish";
 import { type Sfx, createSfx } from "./sfx";
 import { SHELL_KINDS } from "./shells";
+import { GOODS, type SellKey, buy, sell, sellables } from "./shop";
 import { SNOWMAN_QUESTIONS, SNOWMEN, type SnowmanId, snowmanLines } from "./snowman";
 import { WEATHER_PLACE, WEATHER_TTL, type Weather, fetchWeather } from "./weather";
 import {
   type GiftItem, type GiftResult, MAX_HEARTS, RESIDENTS, chatLines, giveGift, greet, npcState, recordTalk, shuffled,
 } from "./residents";
 import {
-  FLOWER_STAGE_LABEL, GLASSES, HAIR_COLORS, HATS, NECKS, PANTS_COLORS, SHIRT_COLORS, TOPS, canWear,
+  FLOWER_STAGE_LABEL, GLASSES, HAIR_COLORS, HATS, NECKS, PANTS_COLORS, SHIRT_COLORS, TOPS, canWear, unlockHint,
   type IslandSave, type Look, loadSave, writeSave,
 } from "./save";
 
@@ -46,6 +47,7 @@ type Panel =
   | { kind: "mail" }
   | { kind: "board" }
   | { kind: "house" }
+  | { kind: "shop"; tab: "sell" | "buy"; note?: string; good?: boolean }
   | { kind: "flower"; stage: number }
   /** 눈사람과 이야기 — n번째 말 (세 번에 한 번은 질문) */
   | { kind: "snowman"; who: SnowmanId; seed: number; n: number; line: string; q?: number; answer?: string }
@@ -139,6 +141,8 @@ export function IslandGame({ posts }: { posts: IslandPost[] }) {
       setPanel({ kind: "snowman", who: e.id, seed: 1 + Math.floor(Math.random() * 100000), n: 0, line: SNOWMEN[e.id].greet });
     }
     else if (e.kind === "gift") setPanel({ kind: "gift", reward: e.reward });
+    // 팔 물건이 있으면 팔기부터, 없으면 사기부터
+    else if (e.kind === "shop") setPanel({ kind: "shop", tab: saveRef.current && sellables(saveRef.current).length ? "sell" : "buy" });
     else setPanel({ kind: e.kind });
   }, [toast]);
 
@@ -299,6 +303,7 @@ export function IslandGame({ posts }: { posts: IslandPost[] }) {
       else if (panel.kind === "flower") s.play("pop");
       else if (panel.kind === "snowman") s.play("jingle");
       else if (panel.kind === "gift") s.play("jingle");
+      else if (panel.kind === "shop") s.chime();
     }
     if (panel.kind === "npc" || panel.kind === "snowman") {
       // 화면에 보이는 대사를 읽어 그 길이만큼 말소리를 낸다 (눈사람은 조금 높은 목소리)
@@ -522,7 +527,7 @@ export function IslandGame({ posts }: { posts: IslandPost[] }) {
             )}>
               <div ref={panelBoxRef} className={cn(
                 "relative w-full max-w-[460px] rounded-[26px] bg-[#fff8e7] px-5 pb-4 pt-6 text-[14px] leading-6 shadow-2xl",
-                (panel.kind === "dex" || panel.kind === "wardrobe") && "max-h-[62vh] overflow-y-auto pt-4",
+                (panel.kind === "dex" || panel.kind === "wardrobe" || panel.kind === "shop") && "max-h-[62vh] overflow-y-auto pt-4",
               )}>
                 <PanelBody
                   panel={panel}
@@ -544,6 +549,13 @@ export function IslandGame({ posts }: { posts: IslandPost[] }) {
                   onWardrobe={openWardrobe}
                   onRelease={(id) => handleRef.current?.releaseFish(id)}
                   onPreview={(look) => handleRef.current?.setLook(look, false)}
+                  onSound={(k) => {
+                    const sx = sfxRef.current;
+                    if (k === "coin") {
+                      sx?.play("pickup");
+                      sx?.chime();
+                    } else sx?.play("jingle");
+                  }}
                   onWear={(look) => {
                     handleRef.current?.setLook(look);
                     handleRef.current?.setCloseUp(false);
@@ -612,6 +624,7 @@ function Swatches({
   onPick,
   label,
   locked,
+  lockHint,
 }: {
   colors: readonly string[];
   value: number;
@@ -619,6 +632,8 @@ function Swatches({
   label: string;
   /** 아직 못 받은 색 — 자물쇠로 보이고 고를 수 없다 */
   locked?: (i: number) => boolean;
+  /** 잠긴 색을 어디서 얻는지 */
+  lockHint?: (i: number) => string;
 }) {
   return (
     <div className="flex flex-wrap gap-1.5">
@@ -628,8 +643,8 @@ function Swatches({
           <button
             key={c}
             type="button"
-            aria-label={`${label} ${i + 1}${lock ? " (크리스마스 선물에서 나와요)" : ""}`}
-            title={lock ? "크리스마스 선물 상자에서 나와요" : undefined}
+            aria-label={`${label} ${i + 1}${lock ? ` (${lockHint?.(i) ?? "잠겨 있어요"})` : ""}`}
+            title={lock ? lockHint?.(i) : undefined}
             disabled={lock}
             onClick={() => onPick(i)}
             className={cn(
@@ -647,13 +662,13 @@ function Swatches({
   );
 }
 
-/** 옷장의 고르기 버튼 — 크리스마스 선물 아이템은 받기 전까지 잠겨 있다 */
-function Pick({ on, lock, onClick, children }: { on: boolean; lock: boolean; onClick: () => void; children: React.ReactNode }) {
+/** 옷장의 고르기 버튼 — 크리스마스 선물·상점 아이템은 얻기 전까지 잠겨 있다 */
+function Pick({ on, lock, hint, onClick, children }: { on: boolean; lock: boolean; hint?: string; onClick: () => void; children: React.ReactNode }) {
   return (
     <button
       type="button"
       disabled={lock}
-      title={lock ? "크리스마스 선물 상자에서 나와요" : undefined}
+      title={lock ? hint ?? "크리스마스 선물 상자에서 나와요" : undefined}
       onClick={onClick}
       className={cn(
         "rounded-full border-2 px-3 py-1 text-[12px] font-bold",
@@ -682,6 +697,7 @@ function PanelBody({
   onRelease,
   onPreview,
   onWear,
+  onSound,
 }: {
   panel: Panel;
   posts: IslandPost[];
@@ -697,12 +713,14 @@ function PanelBody({
   onRelease: (id: string) => void;
   onPreview: (look: Look) => void;
   onWear: (look: Look) => void;
+  /** 상점 — 팔아서 코인을 받았을 때, 물건을 샀을 때 */
+  onSound: (k: "coin" | "buy") => void;
 }) {
   const btn = "rounded-full px-4 py-1.5 text-[13px] font-bold transition-transform active:scale-95";
   const primary = cn(btn, "bg-[#7d5bb0] text-white");
   const secondary = cn(btn, "border border-[#d9c7a6] text-[#8a7458]");
   // 스크롤되는 패널(도감·옷장)은 바깥이 잘리므로 이름표를 안쪽에 둔다
-  const scrolls = panel.kind === "dex" || panel.kind === "wardrobe";
+  const scrolls = panel.kind === "dex" || panel.kind === "wardrobe" || panel.kind === "shop";
   const Tag = ({ children, color = "#f0a24a" }: { children: React.ReactNode; color?: string }) => (
     <span
       className={cn(
@@ -960,6 +978,142 @@ function PanelBody({
     );
   }
 
+  if (panel.kind === "shop") {
+    const coins = save?.coins ?? 0;
+    const items = save ? sellables(save) : [];
+    const doSell = (key: SellKey, n: number) => {
+      let earned = 0;
+      onMutate((sv) => {
+        earned = sell(sv, key, n);
+      });
+      if (!earned) return;
+      onSound("coin");
+      setPanel({ ...panel, note: `🪙 ${earned.toLocaleString()}코인을 받았어요`, good: true });
+    };
+    const doBuy = (id: string) => {
+      let result: ReturnType<typeof buy> | null = null;
+      onMutate((sv) => {
+        result = buy(sv, id);
+      });
+      const r = result as ReturnType<typeof buy> | null;
+      if (!r) return;
+      if (r.ok) onSound("buy");
+      setPanel({ ...panel, note: r.text, good: r.ok });
+    };
+    const tabBtn = (t: "sell" | "buy", label: string) => (
+      <button
+        type="button"
+        onClick={() => setPanel({ ...panel, tab: t, note: undefined })}
+        className={cn(
+          "flex-1 rounded-full py-1.5 text-[13px] font-bold transition-colors",
+          panel.tab === t ? "bg-[#6fc3a5] text-white" : "bg-[#f3e9d2] text-[#8a7458]",
+        )}
+      >
+        {label}
+      </button>
+    );
+    const swatchOf = (kind: "shirt" | "pants" | "hair", n: number) =>
+      (kind === "shirt" ? SHIRT_COLORS : kind === "pants" ? PANTS_COLORS : HAIR_COLORS)[n];
+    return (
+      <>
+        <div className="flex items-center justify-between">
+          <Tag color="#4fa888">🏪 섬 상점</Tag>
+          <span className="mb-2 rounded-full bg-[#fbeec3] px-3 py-0.5 text-[13px] font-black tabular-nums">
+            🪙 {coins.toLocaleString()}
+          </span>
+        </div>
+        <p className="text-[13px] opacity-80">어서 와요! 가져온 걸 사 드리고, 섬에서만 파는 물건도 있어요.</p>
+        <div className="mt-2 flex gap-1.5">
+          {tabBtn("sell", "💰 팔기")}
+          {tabBtn("buy", "🛍️ 사기")}
+        </div>
+        {panel.note && (
+          <p className={cn("mt-2 rounded-xl px-3 py-1.5 text-[13px] font-bold", panel.good ? "bg-[#e3f4ec] text-[#2f7a5a]" : "bg-[#fbe3e3] text-[#b04848]")}>
+            {panel.note}
+          </p>
+        )}
+
+        {panel.tab === "sell" && (
+          <div className="mt-2 flex flex-col gap-1.5">
+            {items.length === 0 && (
+              <p className="rounded-xl bg-[#f3e9d2] px-3 py-3 text-center text-[13px]">
+                팔 물건이 없어요. 과일을 따거나, 바닷가에서 조개를 줍거나, 물고기를 낚아 와요!
+              </p>
+            )}
+            {items.map((it) => (
+              <div key={JSON.stringify(it.key)} className="flex items-center gap-2 rounded-2xl bg-[#f3e9d2] px-3 py-2">
+                <span className="text-[22px] leading-none">{it.emoji}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13px] font-bold">
+                    {it.name} <span className="font-normal opacity-70">× {it.count}</span>
+                  </div>
+                  <div className="text-[11px] opacity-70">1개에 🪙 {it.price.toLocaleString()}</div>
+                </div>
+                <button type="button" className={secondary} onClick={() => doSell(it.key, 1)}>
+                  1개
+                </button>
+                {it.count > 1 && (
+                  <button type="button" className={primary} onClick={() => doSell(it.key, it.count)}>
+                    모두 🪙{(it.price * it.count).toLocaleString()}
+                  </button>
+                )}
+              </div>
+            ))}
+            {items.some((it) => it.key.kind === "fish") && (
+              <p className="text-[11px] opacity-60">물고기는 주민에게 선물할 수도 있어요. 남겨 둘 만큼은 두고 파세요!</p>
+            )}
+          </div>
+        )}
+
+        {panel.tab === "buy" && (
+          <div className="mt-2 flex flex-col gap-1.5">
+            {GOODS.map((g) => {
+              const owned = g.kind === "wear" && !!save?.unlocked?.includes(g.id);
+              const short = coins < g.price;
+              return (
+                <div key={g.id} className="flex items-center gap-2 rounded-2xl bg-[#f3e9d2] px-3 py-2">
+                  {g.kind === "seed" ? (
+                    <span className="text-[22px] leading-none">{g.emoji}</span>
+                  ) : (
+                    <span
+                      className="h-7 w-7 shrink-0 rounded-full border-2 border-white shadow-sm"
+                      style={{ background: swatchOf(g.swatch, g.color) }}
+                      aria-hidden
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-bold">{g.name}</div>
+                    <div className="text-[11px] opacity-70">
+                      {g.kind === "seed" ? "가방에 넣어 드려요" : "상점에서만 파는 꾸미기 · 옷장에서 입어요"}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className={cn(primary, (owned || short) && "opacity-40")}
+                    disabled={owned || short}
+                    title={short && !owned ? `코인이 ${(g.price - coins).toLocaleString()}개 모자라요` : undefined}
+                    onClick={() => doBuy(g.id)}
+                  >
+                    {owned ? "가지고 있어요" : `🪙 ${g.price.toLocaleString()}`}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="mt-3 flex justify-end gap-1.5">
+          <button type="button" className={secondary} onClick={onWardrobe}>
+            👕 옷장
+          </button>
+          <button type="button" className={secondary} onClick={onClose}>
+            닫기
+          </button>
+        </div>
+      </>
+    );
+  }
+
   if (panel.kind === "house") {
     return (
       <>
@@ -1160,15 +1314,30 @@ function PanelBody({
             onPick={(shirt) => update({ shirt })}
             label="상의 색"
             locked={(i) => !canWear(save, `shirt:${i}`)}
+            lockHint={(i) => unlockHint(`shirt:${i}`)}
           />
         </div>
         <div className={row}>
           <span className={label}>하의</span>
-          <Swatches colors={PANTS_COLORS} value={d.pants ?? 0} onPick={(pants) => update({ pants })} label="하의 색" />
+          <Swatches
+            colors={PANTS_COLORS}
+            value={d.pants ?? 0}
+            onPick={(pants) => update({ pants })}
+            label="하의 색"
+            locked={(i) => !canWear(save, `pants:${i}`)}
+            lockHint={(i) => unlockHint(`pants:${i}`)}
+          />
         </div>
         <div className={row}>
           <span className={label}>머리색</span>
-          <Swatches colors={HAIR_COLORS} value={d.hair ?? 0} onPick={(hair) => update({ hair })} label="머리색" />
+          <Swatches
+            colors={HAIR_COLORS}
+            value={d.hair ?? 0}
+            onPick={(hair) => update({ hair })}
+            label="머리색"
+            locked={(i) => !canWear(save, `hair:${i}`)}
+            lockHint={(i) => unlockHint(`hair:${i}`)}
+          />
         </div>
         <div className={row}>
           <span className={label}>피부색</span>
