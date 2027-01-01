@@ -14,6 +14,8 @@ import { buildFishFromAsset, buildFishModel } from "./fish-model";
 import { buildHouseXmas, buildWreath } from "./house-xmas";
 import { SHELLS_PER_DAY, SHELL_BY_ID, type ShellKind, buildLantern, buildShell, daySeed, pickShellKind } from "./shells";
 import type { SnowmanId } from "./snowman";
+import { type RoofSnowGeometry, buildRoofSnow } from "./roof-snow";
+import { applySnowSurface, snowUniforms } from "./snow-surface";
 import { buildSnowman } from "./xmas-decor";
 import { NavGrid, type Point } from "./pathfind";
 import { GIFT_COLORS, GIFT_COUNT, type GiftReward, openGift } from "./gifts";
@@ -497,6 +499,49 @@ export async function createIsland(
   /** 코드로 만든 나무 (tree-model.ts) */
   /** 눈 오는 날이면 (겨울이 아니어도) 땅·나무·바위·덤불에 눈이 살짝 쌓인다 */
   const snowCover = () => weather === "snow" && season !== "winter";
+
+  /*
+   * 지붕 위 눈 — 지붕 경사면을 따라 도톰하고 울퉁불퉁한 눈 이불을 덮고 처마 끝에 고드름을 단다 (roof-snow.ts).
+   * 모델마다 한 번만 만들어 같은 모델의 집끼리 함께 쓴다. 얼마나 쌓였는지(0~1)는 매 프레임 천천히 따라가며,
+   * 셰이더가 그만큼 눈을 지붕 면 쪽으로 낮춰 서서히 쌓이고 녹게 한다.
+   */
+  const roofSnow = { value: 0 };
+  const snowMaterial = (params: THREE.MeshStandardMaterialParameters) => {
+    const m = curve(new THREE.MeshStandardMaterial(params)) as THREE.MeshStandardMaterial;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (shader, renderer) => {
+      prev.call(m, shader, renderer);
+      shader.uniforms.uRoofSnow = roofSnow;
+      shader.vertexShader = `attribute float aLift;\nuniform float uRoofSnow;\n${shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n  transformed.y -= aLift * (1.0 - uRoofSnow);",
+      )}`;
+    };
+    const prevKey = m.customProgramCacheKey.bind(m);
+    m.customProgramCacheKey = () => `${prevKey()}-roof-snow`;
+    return m;
+  };
+  // 질감은 위치마다 계산하는 노이즈로 — 반복되는 무늬 없이 눈더미 그늘·잔결·반짝임 (snow-surface.ts)
+  const snowBlanketMat = snowMaterial({ color: "#ffffff", roughness: 0.92, emissive: "#dfe9f6", emissiveIntensity: 0.1 });
+  applySnowSurface(snowBlanketMat, { mask: "full", scale: 1.1, bump: 0.22, sparkle: 1.1 });
+  const icicleMat = snowMaterial({ color: "#dcf1ff", roughness: 0.15, emissive: "#bfe4ff", emissiveIntensity: 0.2, transparent: true, opacity: 0.85 });
+  const roofSnowGeo = new Map<string, RoofSnowGeometry | null>();
+  const roofSnowMeshes: THREE.Mesh[] = [];
+  const addRoofSnow = (obj: THREE.Object3D, key: string, template: THREE.Object3D) => {
+    // 내 집은 현관 포치 지붕이 낮게 붙어 있어서 더 낮은 높이까지 지붕으로 본다
+    if (!roofSnowGeo.has(key)) roofSnowGeo.set(key, buildRoofSnow(template, key === "House" ? { minHeight: 0.15 } : {}));
+    const g = roofSnowGeo.get(key);
+    if (!g) return;
+    const blanket = new THREE.Mesh(g.blanket, snowBlanketMat);
+    blanket.receiveShadow = true;
+    obj.add(blanket);
+    roofSnowMeshes.push(blanket);
+    if (g.icicles) {
+      const ice = new THREE.Mesh(g.icicles, icicleMat);
+      obj.add(ice);
+      roofSnowMeshes.push(ice);
+    }
+  };
   const makeTree = (o: TreeOpts, x: number, z: number, scale = 1, rot = 0) => {
     const t = curveAll(buildTree({ ...o, snowy: o.snowy ?? snowCover() }, (c) => cachedStd(c)));
     t.position.set(x, groundHeight(x, z), z);
@@ -560,6 +605,8 @@ export async function createIsland(
 
   /* ───────────── 고정 지형 ───────────── */
   const groundMat = std(0xffffff, { vertexColors: true });
+  // 눈 덮인 하얀 땅에만 — 눈더미 그늘, 발자국 같은 잔결, 반짝임
+  applySnowSurface(groundMat, { mask: "white", scale: 1.0, bump: 0.35, sparkle: 1.0 });
   let ground = buildGround(season, groundMat);
   scene.add(ground);
 
@@ -655,6 +702,7 @@ export async function createIsland(
 
   // 집
   const house = place("House", HOUSE.x, HOUSE.z, HOUSE.scale, HOUSE.rot);
+  addRoofSnow(house, "House", gltfs.get("House")!.scene);
   scene.add(house);
   // 집 앞쪽(현관 방향)으로 d, 옆(현관을 바라볼 때 오른쪽)으로 side만큼 떨어진 점
   const houseFront = (d: number, side = 0) => {
@@ -678,6 +726,7 @@ export async function createIsland(
   for (const h of RESIDENT_HOUSES) {
     const o = new THREE.Group();
     const m = homeModels.get(h.model)!.clone(true);
+    addRoofSnow(m, "home_B", homeModels.get(h.model)!);
     // 원본(폭 0.87·높이 1.28) 기준 2.8배 — 폭 2.4, 굴뚝까지 높이 3.6.
     // 돌 받침과 앞 계단(원본 높이 0.19까지)은 땅에 묻어 문턱이 땅에 닿게 한다
     m.scale.setScalar(2.8);
@@ -763,7 +812,9 @@ export async function createIsland(
   addTarget({ obj: board, pos: BOARD, reach: 1.1, act: () => cb.onInteract({ kind: "board" }) }, 0.8, 1.6);
 
   // 우물
-  scene.add(place("Well", WELL.x, WELL.z, 0.75, 0.4));
+  const well = place("Well", WELL.x, WELL.z, 0.75, 0.4);
+  addRoofSnow(well, "Well", gltfs.get("Well")!.scene);
+  scene.add(well);
   colliders.push({ x: WELL.x, z: WELL.z, r: 0.75 });
 
   // 연못가 벤치
@@ -2654,6 +2705,10 @@ export async function createIsland(
     timer.update();
     const dt = Math.min(timer.getDelta(), 0.05) * timeScale;
     const time = timer.getElapsed();
+    // 겨울이거나 눈 오는 날이면 지붕에 눈이 서서히 쌓이고, 그치면 서서히 녹는다
+    roofSnow.value += ((season === "winter" || snowCover() ? 1 : 0) - roofSnow.value) * Math.min(1, dt * 0.6);
+    for (const m of roofSnowMeshes) m.visible = roofSnow.value > 0.04;
+    snowUniforms.uSnowTime.value = time;
     // 바닷가 조개가 반짝인다
     for (const [id, o] of itemObjs) {
       const sp = o.userData.sparkle as THREE.Sprite | undefined;
