@@ -35,9 +35,13 @@ export const TOPS: { id: TopStyle; name: string }[] = [
   { id: "dress", name: "원피스" },
 ];
 
-export const SHIRT_COLORS = ["#4f4a8a", "#7d5bb0", "#e8707a", "#f0a24a", "#f5d26b", "#6faa4f", "#4f9fd0", "#ffffff", "#3a3a44", "#c96f5a", "#c8323a", "#2f7a4a"];
-export const PANTS_COLORS = ["#1f2a44", "#3b4a6b", "#5a4632", "#7a8796", "#2f2f35", "#d9c7a6", "#6f5aa8", "#4a6b4a"];
-export const HAIR_COLORS = ["#4a1f1a", "#2a1f1a", "#7a4a2a", "#c98f4a", "#e8d6a8", "#d66fa0", "#6f8fd0", "#9a9aa6"];
+// 팔레트 뒤쪽 색은 크리스마스 선물(상의 10·11)과 상점(상의 12~15, 하의 8·9, 머리 8·9)에서 얻는다 — 순서를 바꾸지 말 것
+export const SHIRT_COLORS = [
+  "#4f4a8a", "#7d5bb0", "#e8707a", "#f0a24a", "#f5d26b", "#6faa4f", "#4f9fd0", "#ffffff", "#3a3a44", "#c96f5a", "#c8323a", "#2f7a4a",
+  "#8fd3c1", "#b9a3e3", "#f7b7c8", "#2b3f6b",
+];
+export const PANTS_COLORS = ["#1f2a44", "#3b4a6b", "#5a4632", "#7a8796", "#2f2f35", "#d9c7a6", "#6f5aa8", "#4a6b4a", "#a9cbe0", "#efe3c8"];
+export const HAIR_COLORS = ["#4a1f1a", "#2a1f1a", "#7a4a2a", "#c98f4a", "#e8d6a8", "#d66fa0", "#6f8fd0", "#9a9aa6", "#ef8a5a", "#7fcfb8"];
 export const HATS: { id: Hat; name: string }[] = [
   { id: "none", name: "없음" },
   { id: "straw", name: "밀짚모자" },
@@ -83,8 +87,26 @@ export const XMAS_ITEMS: { id: string; name: string; emoji: string }[] = [
   { id: "shirt:11", name: "초록 크리스마스 스웨터", emoji: "🧶" },
 ];
 const XMAS_IDS = new Set(XMAS_ITEMS.map((x) => x.id));
-/** 이 꾸미기를 쓸 수 있나 — 선물 아이템이 아니거나 이미 받았으면 true */
-export const canWear = (save: IslandSave | null, id: string) => !XMAS_IDS.has(id) || !!save?.unlocked?.includes(id);
+
+/** 상점에서만 파는 꾸미기 — 사기 전에는 옷장에서 잠겨 있다. id는 "종류:색 번호" */
+export const SHOP_WEAR: { id: string; name: string; price: number }[] = [
+  { id: "shirt:12", name: "민트 상의", price: 500 },
+  { id: "shirt:13", name: "라벤더 상의", price: 500 },
+  { id: "shirt:14", name: "벚꽃 분홍 상의", price: 500 },
+  { id: "shirt:15", name: "네이비 상의", price: 500 },
+  { id: "pants:8", name: "연청 하의", price: 400 },
+  { id: "pants:9", name: "크림 하의", price: 400 },
+  { id: "hair:8", name: "주황 머리 염색", price: 800 },
+  { id: "hair:9", name: "민트 머리 염색", price: 800 },
+];
+const SHOP_IDS = new Map(SHOP_WEAR.map((x) => [x.id, x]));
+
+/** 이 꾸미기를 쓸 수 있나 — 선물·상점 아이템이 아니거나 이미 얻었으면 true */
+export const canWear = (save: IslandSave | null, id: string) =>
+  (!XMAS_IDS.has(id) && !SHOP_IDS.has(id)) || !!save?.unlocked?.includes(id);
+/** 잠긴 꾸미기를 어디서 얻는지 */
+export const unlockHint = (id: string) =>
+  SHOP_IDS.has(id) ? `상점에서 ${SHOP_IDS.get(id)!.price.toLocaleString()}코인에 살 수 있어요` : "크리스마스 선물 상자에서 나와요";
 
 export type DexEntry = { count: number; best: number; first: number };
 /** 모카와의 사이 — 수다 횟수, 하트(선물로 오른다), 마지막 수다·선물 날짜 */
@@ -111,9 +133,9 @@ export type IslandSave = {
   npcs?: Record<string, NpcState>;
   /** 크리스마스 트리 밑 선물 — 오늘 연 상자 번호 */
   xmasGifts?: { day: string; opened: number[] };
-  /** 선물로 받은 꾸미기 아이템 (XMAS_ITEMS의 id) */
+  /** 선물로 받거나 상점에서 산 꾸미기 아이템 (XMAS_ITEMS·SHOP_WEAR의 id) */
   unlocked?: string[];
-  /** 모은 코인 — 크리스마스 트리를 흔들면 떨어지는 돈주머니에서 */
+  /** 모은 코인 — 크리스마스 트리의 돈주머니, 상점에 판 것에서 */
   coins?: number;
   /** 바닷가에서 주운 조개 (SHELL_KINDS의 id → 개수) */
   shells?: Record<string, number>;

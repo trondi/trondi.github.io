@@ -542,3 +542,8 @@
     color: hsl(var(--foreground));
   }
 }
+
+/* 설명창(components/blog/hint.tsx)이 아래 대상의 hover를 가로채지 않게 한다. Radix가 만드는 바깥 래퍼까지 통과시켜야 한다. */
+[data-radix-popper-content-wrapper]:has(> [data-click-through]) {
+  pointer-events: none;
+}

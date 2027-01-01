@@ -24,20 +24,8 @@ featured: false
 
 브라우저가 페이지를 보여주는 큰 흐름은 다음과 같다.
 
-```text
-URL 입력
-  → Navigation
-  → HTML/CSS/JS/Image/Font 다운로드
-  → HTML 파싱 → DOM
-  → CSS 파싱 → CSSOM
-  → Style 계산
-  → Layout Tree / Render Tree
-  → Layout
-  → Paint
-  → Layer Tree
-  → Raster
-  → Composite
-  → 화면 표시
+```diagram
+browser-rendering-pipeline
 ```
 
 초보자 입장에서는 먼저 세 문장만 기억하면 된다.
@@ -432,7 +420,11 @@ Layout > Paint > Composite
 
 ## Chrome Renderer Process 안의 스레드
 
-Renderer Process 안에도 여러 스레드가 있다. 단순화하면 다음과 같다.
+흔히 "브라우저는 싱글 스레드"라고 말하지만, 싱글 스레드인 것은 브라우저가 아니라 JavaScript 실행이다. 한 페이지의 JavaScript는 기본적으로 Main Thread 하나에서 한 번에 하나씩 실행된다. DOM 조작과 Style, Layout, Paint 기록도 같은 스레드에서 처리한다. 그래서 JavaScript가 오래 걸리면 클릭 반응과 화면 갱신도 함께 밀린다.
+
+반면 브라우저 자체는 여러 프로세스와 스레드로 일을 나누는 프로그램이다. Raster Thread와 Compositor Thread는 DOM을 직접 건드리지 않고 Main Thread가 정리해서 넘긴 결과만 사용한다. 덕분에 Main Thread와 충돌하지 않고 따로 일할 수 있다.
+
+Renderer Process 안의 스레드를 단순화하면 다음과 같다.
 
 | 스레드 | 역할 |
 |---|---|
@@ -543,6 +535,8 @@ Chrome DevTools에서 렌더링 파이프라인의 흔적을 확인할 수 있�
 3. 페이지를 새로고침하거나 애니메이션을 실행한다.
 4. Record를 멈춘다.
 5. 타임라인에서 `Scripting`, `Rendering`, `Painting`, `Composite Layers` 등을 확인한다.
+
+실제 타임라인에서는 `Loading`, `Rendering`, `Painting`이 한 번씩 차례로 끝나지 않고 여러 번 번갈아 나타난다. 브라우저가 HTML을 다 받을 때까지 기다리지 않고, 받는 대로 조금씩 파싱하고 그리기 때문이다.
 
 `Rendering` 패널에서는 다음 기능도 사용할 수 있다.
 
