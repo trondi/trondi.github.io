@@ -51,7 +51,7 @@ useEffect(() => {
 
 ### Shared Worker로 연결을 1개로 줄이기
 
-**Shared Worker**는 같은 오리진의 모든 탭이 하나의 백그라운드 스레드를 공유하는 Web API다. `new SharedWorker(url, { name: 'PadionAlarmWorker' })`처럼 이름을 지정하면, 브라우저는 같은 이름의 Worker가 이미 있을 때 새로 만들지 않고 기존 것을 재사용한다. 기존 모듈의 이 구조는 다시 작성할 때도 유지했다.
+**Shared Worker**는 같은 오리진의 모든 탭이 하나의 백그라운드 스레드를 공유하는 Web API다. `new SharedWorker(url, { name: 'AlarmWorker' })`처럼 이름을 지정하면, 브라우저는 같은 이름의 Worker가 이미 있을 때 새로 만들지 않고 기존 것을 재사용한다. 기존 모듈의 이 구조는 다시 작성할 때도 유지했다.
 
 > 이 글은 2026년 4월 구현 기준이다. 이후 k8s 스코프가 추가되면서 워커 이름을 `PadionAlarmWorker-k8s`로 분리했다. 이름을 고정하면 먼저 연 탭의 스코프로 SSE 연결이 굳어버리기 때문인데, 그 과정은 [SharedWorker는 이름이 인스턴스다](/posts/sharedworker-scope-partitioning)에 정리했다.
 
