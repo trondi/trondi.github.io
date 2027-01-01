@@ -31,6 +31,9 @@ const registry: Record<string, React.LazyExoticComponent<() => React.ReactElemen
   "optimistic-vs-waiting": lazy(() => import("./optimistic-vs-waiting").then((m) => ({ default: m.OptimisticVsWaitingDiagram }))),
   "optimistic-refetch-race": lazy(() => import("./optimistic-refetch-race").then((m) => ({ default: m.OptimisticRefetchRaceDiagram }))),
   "optimistic-rapid-clicks": lazy(() => import("./optimistic-rapid-clicks").then((m) => ({ default: m.OptimisticRapidClicksDiagram }))),
+  "monaco-cursor-extraction": lazy(() => import("./monaco-cursor-extraction").then((m) => ({ default: m.MonacoCursorExtractionDiagram }))),
+  "ws-query-chain":        lazy(() => import("./ws-query-chain").then((m) => ({ default: m.WsQueryChainDiagram }))),
+  "monaco-provider-dispose": lazy(() => import("./monaco-provider-dispose").then((m) => ({ default: m.MonacoProviderDisposeDiagram }))),
 };
 
 export function DiagramBlock({ name }: { name: string }) {
