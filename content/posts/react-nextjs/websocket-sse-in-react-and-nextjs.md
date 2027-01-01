@@ -1,7 +1,7 @@
 ---
 title: "React/Next.js에서 WebSocket·SSE 연결 다루기(라이프사이클, StrictMode, SSR)"
 date: "2026-10-26"
-summary: "컴포넌트 수명보다 오래 사는 장기 연결을 React useEffect, React 18 StrictMode 이중 마운트, useSyncExternalStore, Next.js SSR 경계와 어떻게 정합시키는지 정리했다."
+summary: "컴포넌트 수명보다 오래 사는 장기 연결을 React useEffect, React 18 StrictMode 이중 마운트, useSyncExternalStore, Next.js SSR 경계와 어떻게 맞추는지 정리했다."
 category: "React / Next.js"
 tags:
   - React
@@ -56,7 +56,7 @@ useEffect의 setup은 컴포넌트가 생길 때, cleanup은 사라질 때. 이�
 끊김·복귀가 컴포넌트 라이프와 무관하게 발생
 ```
 
-이 차이를 인지하지 않고 컴포넌트 안에 `new WebSocket()`을 그냥 두면, 컴포넌트가 두 번 마운트되거나(StrictMode), props가 바뀌어 effect가 재실행되거나, 부모가 잠시 unmount하면, **연결이 우수수 다시 만들어진다.** 서버에는 1초 안에 같은 사용자에서 5개의 연결이 떴다 사라진다.
+이 차이를 인지하지 않고 컴포넌트 안에 `new WebSocket()`을 그냥 두면, 컴포넌트가 두 번 마운트되거나(StrictMode), props가 바뀌어 effect가 재실행되거나, 부모가 잠시 unmount하면, **연결이 우수수 다시 만들어진다.** 서버에는 1초 안에 같은 사용자의 연결 5개가 떴다 사라진다.
 
 ---
 
@@ -109,7 +109,7 @@ useEffect(() => {
 
 ### 함정 3: cleanup의 의미
 
-`ws.close()`는 close 프레임을 보내고 즉시 리턴한다. 비동기로 완전히 닫히기까지는 시간이 좀 걸린다. 그 사이 새 마운트가 또 일어나면 socket이 두 개 공존하는 짧은 순간이 있다. 보통 무시할 만하지만 메시지를 정확히 1번만 받아야 하는 시나리오에서는 의식해야 한다.
+`ws.close()`는 close 프레임을 보내고 즉시 리턴한다. 비동기로 완전히 닫히기까지는 시간이 좀 걸린다. 그 사이 새 마운트가 또 일어나면 짧은 순간 socket 두 개가 공존한다. 보통 무시할 만하지만 메시지를 정확히 1번만 받아야 하는 시나리오에서는 의식해야 한다.
 
 ---
 
@@ -124,7 +124,7 @@ setup    → cleanup    → setup
 WebSocket → close      → WebSocket  // 새 연결이 또 만들어짐
 ```
 
-처음 보면 버그처럼 느껴지지만 이건 의도된 동작이다. 명세적으로 effect는 cleanup으로 자기 자신을 완전히 정리할 수 있어야 한다는 약속을 강제한다. **cleanup이 부족한 코드를 개발 단계에서 발견하기 위함**이다.
+처음 보면 버그처럼 느껴지지만 이건 의도된 동작이다. 명세상 effect는 cleanup으로 자기 자신을 완전히 정리할 수 있어야 하는데 이중 실행이 그 약속을 강제한다. **cleanup이 부족한 코드를 개발 단계에서 발견하기 위함**이다.
 
 그런데 WebSocket 같은 자원은 이 시나리오에 자연스럽게 어울리지 않는다. 두 가지 길이 있다.
 
@@ -370,7 +370,7 @@ export function WSProvider({ children }: { children: ReactNode }) {
 }
 ```
 
-다만 **메시지를 그대로 Context 값으로 흘리면 모든 소비자가 리렌더된다.** 메시지는 store에 두고 Context에는 `send`만 두는 등의 분리가 필요하다.
+다만 **메시지를 그대로 Context 값으로 흘리면 모든 소비자가 리렌더된다.** 메시지는 store에 두고 Context에는 `send`만 두는 식으로 분리해야 한다.
 
 ### 7-2. Zustand
 
@@ -400,7 +400,7 @@ function MessageCount() {
 
 ### 7-3. React Query (TanStack Query)
 
-이건 좀 특이한 결합인데, **메시지가 도달할 때마다 캐시를 직접 갱신**하는 패턴이다. 이전 글 [SSE 알람으로 테이블을 실시간 업데이트하는 법](/posts/sse-alarm-table-update)에서 잘 풀려있는 패턴이라 여기서는 짧게만.
+이건 좀 특이한 결합인데, **메시지가 도착할 때마다 캐시를 직접 갱신**하는 패턴이다. 이전 글 [SSE 알람으로 테이블을 실시간 업데이트하는 법](/posts/sse-alarm-table-update)에서 잘 풀려있는 패턴이라 여기서는 짧게만.
 
 ```tsx
 ws.onmessage = (e) => {
@@ -414,7 +414,7 @@ ws.onmessage = (e) => {
 };
 ```
 
-리스트성 데이터를 실시간으로 갱신하는 시나리오에서 가장 자연스러운 모양 중 하나다.
+리스트성 데이터를 실시간으로 갱신하는 시나리오에서 손에 꼽을 만큼 자연스러운 모양이다.
 
 ---
 
@@ -456,7 +456,7 @@ useEffect(() => {
 - **SharedWorker는 모듈 전역**에서 한 번만 만든다. 컴포넌트 안에서 만들면 안 된다.
 - 컴포넌트 unmount 시 `sw.port.close()`를 호출하면 안 된다. 그 워커를 다른 탭/컴포넌트가 같이 쓰고 있을 수 있다.
 - listener만 add/remove하는 패턴이다.
-- `typeof SharedWorker !== "undefined"` 가드로 Android Chrome 같은 미지원 환경을 처리한다.
+- `typeof SharedWorker !== "undefined"` 가드로 구버전 Android Chrome 같은 미지원 환경을 처리한다.
 
 ---
 
