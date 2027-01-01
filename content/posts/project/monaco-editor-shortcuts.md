@@ -15,7 +15,7 @@ seriesOrder: 4
 
 # Monaco 단축키 구현: addAction과 KeyMod 비트 조합
 
-SQL 에디터에서 실행 버튼을 마우스로 누르는 사람은 없다. DBeaver든 DataGrip이든 손은 Ctrl+Enter를 기억한다. 이번 글은 smartsql 에디터에 실행 단축키를 붙인 기록이다. 등록 자체는 몇 줄인데, 그 몇 줄 주변에 알아둘 것들이 꽤 있었다.
+SQL 에디터에서 실행 버튼을 마우스로 누르는 사람은 없다. DBeaver든 DataGrip이든 손은 Ctrl+Enter를 기억한다. 이번 글은 사내 SQL 에디터에 실행 단축키를 붙인 기록이다. 등록 자체는 몇 줄인데, 그 몇 줄 주변에 알아둘 것들이 꽤 있었다.
 
 ---
 

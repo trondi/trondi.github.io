@@ -15,7 +15,7 @@ seriesOrder: 1
 
 # React에 Monaco Editor를 올리면서 정리한 것들
 
-운영 중인 사내 SQL 에디터 툴(smartsql)의 핵심 화면은 쿼리 에디터다. SQL 하이라이팅, 키워드 자동완성, 실행 단축키가 전부 필요했고, textarea로는 답이 없어서 VSCode의 에디터 엔진인 Monaco Editor를 올렸다. 이 글은 그 시리즈의 첫 편으로, React(Next.js Pages Router) 환경에 Monaco를 올리면서 결정한 것들을 정리한다.
+운영 중인 사내 SQL 에디터 툴의 핵심 화면은 쿼리 에디터다. SQL 하이라이팅, 키워드 자동완성, 실행 단축키가 전부 필요했고, textarea로는 답이 없어서 VSCode의 에디터 엔진인 Monaco Editor를 올렸다. 이 글은 그 시리즈의 첫 편으로, React(Next.js Pages Router) 환경에 Monaco를 올리면서 결정한 것들을 정리한다.
 
 키워드 등록, 테이블 자동완성, 단축키 같은 주제는 각각 별도 글로 뺐다. 이 글은 그 글들이 공통으로 딛고 서는 세팅 이야기다.
 
