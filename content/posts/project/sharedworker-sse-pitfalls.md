@@ -35,7 +35,7 @@ seriesOrder: 3
 ```js
 // 탭(client) - 같은 이름의 SharedWorker는 브라우저가 하나만 만들어준다
 const worker = new SharedWorker(new URL('../worker.ts', import.meta.url), {
-  name: 'PadionAlarmWorker',            // 이 이름이 "단일 연결"의 열쇠
+  name: 'AlarmWorker',                  // 이 이름이 "단일 연결"의 열쇠
 });
 worker.port.start();
 worker.port.postMessage({ type: 'REGISTER', pageType, baseURL });

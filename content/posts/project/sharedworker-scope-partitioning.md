@@ -64,7 +64,7 @@ SharedWorker의 식별 규칙이 답이었다. 브라우저는 SharedWorker를
 ```js
 // client.ts - 스코프별로 이름을 분리해 인스턴스를 나눔
 const worker = new SharedWorker(new URL('./worker.ts', import.meta.url), {
-  name: `PadionAlarmWorker${isK8s ? '-k8s' : ''}`,
+  name: `AlarmWorker${isK8s ? '-k8s' : ''}`,
   type: 'module',
 });
 ```
@@ -72,8 +72,8 @@ const worker = new SharedWorker(new URL('./worker.ts', import.meta.url), {
 이제 구조는 이렇게 된다.
 
 ```
-docker 탭들 ─ MessagePort ─ [PadionAlarmWorker]     ─ SSE ─ /alarm/connect
-k8s 탭들    ─ MessagePort ─ [PadionAlarmWorker-k8s] ─ SSE ─ /k8s/alarm/connect
+docker 탭들 ─ MessagePort ─ [AlarmWorker]     ─ SSE ─ /alarm/connect
+k8s 탭들    ─ MessagePort ─ [AlarmWorker-k8s] ─ SSE ─ /k8s/alarm/connect
 ```
 
 ```diagram
