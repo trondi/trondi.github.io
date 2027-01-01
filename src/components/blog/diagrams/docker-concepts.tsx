@@ -79,7 +79,7 @@ export function DockerConceptsDiagram() {
           {/* VM */}
           <div>
             <p className="mb-2 text-center text-xs font-bold uppercase tracking-widest text-muted-foreground">Virtual Machine</p>
-            <div className="flex flex-col-reverse gap-px overflow-hidden rounded-xl border border-border">
+            <div className="flex flex-col gap-px overflow-hidden rounded-xl border border-border">
               {vmLayers.map((layer, i) => (
                 <div
                   key={i}
@@ -90,13 +90,13 @@ export function DockerConceptsDiagram() {
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-center text-[10px] text-muted-foreground">Guest OS 전체 포함 → 수 GB, 수십 초 기동</p>
+            <p className="mt-2 text-center text-[10px] text-muted-foreground">Guest OS 전체 포함 → 수천 MB, 수십 초 기동</p>
           </div>
 
           {/* Container */}
           <div>
             <p className="mb-2 text-center text-xs font-bold uppercase tracking-widest text-muted-foreground">Container</p>
-            <div className="flex flex-col-reverse gap-px overflow-hidden rounded-xl border border-border">
+            <div className="flex flex-col gap-px overflow-hidden rounded-xl border border-border">
               {containerLayers.map((layer, i) => (
                 <div
                   key={i}
@@ -107,20 +107,24 @@ export function DockerConceptsDiagram() {
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-center text-[10px] text-muted-foreground">OS 커널 공유 → 수백 MB, 수백 ms 기동</p>
+            <p className="mt-2 text-center text-[10px] text-muted-foreground">OS 커널 공유 → 수십~수백 MB, 1초 미만 기동</p>
           </div>
 
           {/* 비교표 */}
           <div className="col-span-full grid grid-cols-3 gap-2 text-[11px]">
             {[
-              { label: "기동 시간", vm: "수십 초", ct: "수백 ms" },
-              { label: "이미지 크기", vm: "수 GB", ct: "수십~수백 MB" },
-              { label: "격리 수준", vm: "강함 (OS 단위)", ct: "충분함 (프로세스)" },
+              { label: "기동 시간", vm: "수십 초", ct: "1초 미만" },
+              { label: "이미지 크기", vm: "수천 MB", ct: "수십~수백 MB" },
+              { label: "격리 수준", vm: "강함 (커널 분리)", ct: "상대적으로 약함 (커널 공유)" },
             ].map((row) => (
               <div key={row.label} className="rounded-lg border border-border bg-background/50 p-2 text-center">
                 <p className="text-[10px] text-muted-foreground">{row.label}</p>
-                <p className="mt-1 font-semibold text-red-400 line-through">{row.vm}</p>
-                <p className="font-semibold text-emerald-400">{row.ct}</p>
+                <p className="mt-1 font-semibold text-foreground/70">
+                  <span className="font-normal text-muted-foreground">VM</span> {row.vm}
+                </p>
+                <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="font-normal text-muted-foreground">컨테이너</span> {row.ct}
+                </p>
               </div>
             ))}
           </div>
@@ -130,7 +134,7 @@ export function DockerConceptsDiagram() {
       {tab === "image-layers" && (
         <div className="p-5">
           <p className="mb-4 text-xs text-muted-foreground">이미지는 레이어 스택 구조입니다. 변경된 레이어만 재빌드해 캐시를 활용합니다.</p>
-          <div className="flex flex-col-reverse gap-px overflow-hidden rounded-xl border border-border">
+          <div className="flex flex-col gap-px overflow-hidden rounded-xl border border-border">
             {imageLayers.map((layer, i) => (
               <div
                 key={i}

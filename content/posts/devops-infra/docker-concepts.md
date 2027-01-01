@@ -20,18 +20,22 @@ featured: false
 
 ## VM vs 컨테이너
 
+둘의 차이는 **커널**을 따로 가지는지, 함께 쓰는지에서 갈린다. 커널은 CPU, 메모리, 디스크를 직접 관리하는 OS의 핵심 부분이다. 커널이 낯설다면 [커널이란 무엇인가](/posts/what-is-kernel)를 먼저 읽는 것이 좋다.
+
 ```diagram
 docker-concepts
 ```
 
 | | VM | 컨테이너 |
 |---|---|---|
-| 가상화 단위 | 하드웨어 (OS 포함) | 프로세스 (OS 공유) |
-| 기동 시간 | 수십 초 | 수백 ms |
-| 이미지 크기 | 수 GB | 수십~수백 MB |
-| 격리 수준 | 강함 | 충분함 (namespace/cgroup) |
+| 가상화 단위 | 컴퓨터 한 대 (OS 포함) | 프로세스 (OS 커널 공유) |
+| 기동 시간 | 수십 초 | 1초 미만 |
+| 이미지 크기 | 수천 MB | 수십~수백 MB |
+| 격리 수준 | 강함 (OS 커널까지 분리) | 상대적으로 약함 (OS 커널 공유) |
 
 VM은 하이퍼바이저 위에 Guest OS 전체를 올리기 때문에 무겁다. 컨테이너는 Host OS의 커널을 공유하고 **프로세스 격리**만 수행하므로 훨씬 가볍다. Docker는 Linux의 `namespace`(격리)와 `cgroup`(자원 제한)을 활용해 이를 구현한다.
+
+격리는 VM보다 약하지만 일반적인 서비스를 운영하기에는 대체로 충분하다. 신뢰할 수 없는 코드를 실행해야 한다면 VM 수준의 격리를 고려한다.
 
 ---
 
@@ -42,9 +46,10 @@ VM은 하이퍼바이저 위에 Guest OS 전체를 올리기 때문에 무겁다
 컨테이너를 만들기 위한 **읽기 전용 템플릿**이다. Layer 구조로 이루어져 있어, 변경된 레이어만 재빌드한다.
 
 ```
-ubuntu:22.04          ← base layer
-node:20-alpine        ← runtime layer
 COPY . /app           ← app layer
+RUN npm ci            ← deps layer
+node:20-alpine        ← runtime layer
+alpine                ← base layer
 ```
 
 ### 2. 컨테이너 (Container)
@@ -79,7 +84,7 @@ WORKDIR /app
 
 # 3. 의존성 설치 (캐시 활용을 위해 package.json 먼저 복사)
 COPY package.json package-lock.json ./
-RUN npm ci --only=production
+RUN npm ci
 
 # 4. 소스 복사
 COPY . .
@@ -96,7 +101,7 @@ CMD ["node", "server.js"]
 
 ### 멀티 스테이지 빌드
 
-빌드 결과물만 최종 이미지에 포함시켜 크기를 줄이는 패턴이다.
+빌드 결과물만 최종 이미지에 포함시켜 크기를 줄이는 패턴이다. 아래 예시는 Next.js 기준이며, `next.config.js`에 `output: "standalone"`을 설정해야 `.next/standalone` 폴더가 생성된다.
 
 ```dockerfile
 # --- Build stage ---
@@ -110,6 +115,7 @@ FROM node:20-alpine AS runner
 WORKDIR /app
 # 빌드 결과물만 복사
 COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 
 EXPOSE 3000
