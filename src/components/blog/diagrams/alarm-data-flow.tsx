@@ -9,7 +9,7 @@ export function AlarmDataFlowDiagram() {
 
       <div className="p-5">
         {/* Row 1: SSE → SharedWorker */}
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex flex-col items-center justify-center gap-2 sm:flex-row sm:gap-3">
           <div className="flex flex-col items-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-3">
             <span className="text-xl">🖥️</span>
             <span className="text-xs font-bold text-emerald-400">SSE 서버</span>
@@ -32,7 +32,7 @@ export function AlarmDataFlowDiagram() {
         <DownArrow />
 
         {/* Row 2: Three useAlarmHandler instances */}
-        <div className="flex items-start justify-center gap-3">
+        <div className="flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-start sm:gap-3">
           <HandlerBox
             label="useAlarmHandler"
             badge="HOST"
@@ -85,8 +85,8 @@ export function AlarmDataFlowDiagram() {
 
         <DownArrow />
 
-        {/* Row 5: FULL_REFRESH / ROW_UPDATE / NONE */}
-        <div className="flex items-start justify-center gap-4">
+        {/* Row 5: FULL_REFRESH / ROW_UPDATE / NONE. 좁은 화면에서는 세로로 쌓고, 테이블로 이어지지 않는 NONE을 맨 앞에 둔다 */}
+        <div className="flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-start sm:gap-4">
           {/* FULL_REFRESH */}
           <div className="flex flex-col items-center gap-2">
             <div className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-center">
@@ -129,7 +129,7 @@ export function AlarmDataFlowDiagram() {
           </div>
 
           {/* NONE */}
-          <div className="flex flex-col items-center gap-2">
+          <div className="order-first flex flex-col items-center gap-2 sm:order-none">
             <div className="rounded-xl border border-border bg-secondary/30 px-4 py-3 text-center">
               <div className="text-xs font-bold text-muted-foreground">NONE</div>
               <div className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
@@ -147,7 +147,7 @@ export function AlarmDataFlowDiagram() {
         <DownArrow />
 
         {/* Row 6: Tables */}
-        <div className="flex justify-center gap-3">
+        <div className="flex justify-center gap-2 sm:gap-3">
           <TableBox label="HostTable" />
           <TableBox label="CntrTable" />
           <TableBox label="HostExpandRow" />
@@ -159,7 +159,7 @@ export function AlarmDataFlowDiagram() {
 
 function Arrow() {
   return (
-    <span className="text-lg font-bold text-muted-foreground">→</span>
+    <span className="rotate-90 text-lg font-bold text-muted-foreground sm:rotate-0">→</span>
   );
 }
 
@@ -204,7 +204,7 @@ function HandlerBox({
 
 function TableBox({ label }: { label: string }) {
   return (
-    <div className="rounded-lg border border-border bg-background/80 px-4 py-2 text-center">
+    <div className="rounded-lg border border-border bg-background/80 px-2 py-2 text-center sm:px-4">
       <div className="text-[11px] font-semibold text-foreground/80">{label}</div>
       <div className="text-[9px] text-muted-foreground">리렌더</div>
     </div>
