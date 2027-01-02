@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 import { formatDate } from "@/lib/blog/utils";
@@ -242,7 +243,10 @@ export function Comments({ slug }: CommentsProps) {
         />
         <div className="flex items-center justify-between gap-4">
           <p className="text-[11px] leading-relaxed text-muted-foreground/70">
-            도배·스팸 방지를 위해 IP의 해시값이 저장됩니다.
+            도배·스팸 방지를 위해 IP의 해시값과 브라우저 정보가 저장됩니다.{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+              개인정보 안내
+            </Link>
           </p>
           <button
             type="submit"
