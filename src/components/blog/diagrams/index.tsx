@@ -4,6 +4,8 @@ import { lazy, Suspense } from "react";
 
 const registry: Record<string, React.LazyExoticComponent<() => React.ReactElement>> = {
   "kubernetes-cluster":    lazy(() => import("./kubernetes-cluster").then((m) => ({ default: m.KubernetesClusterDiagram }))),
+  "kernel-sharing":        lazy(() => import("./kernel-sharing").then((m) => ({ default: m.KernelSharingDiagram }))),
+  "kernel-docker-mac":     lazy(() => import("./kernel-sharing").then((m) => ({ default: m.KernelDockerMacDiagram }))),
   "docker-concepts":       lazy(() => import("./docker-concepts").then((m) => ({ default: m.DockerConceptsDiagram }))),
   "rendering-strategies":  lazy(() => import("./rendering-strategies").then((m) => ({ default: m.RenderingStrategiesDiagram }))),
   "sse-shared-worker":     lazy(() => import("./sse-shared-worker").then((m) => ({ default: m.SseSharedWorkerDiagram }))),

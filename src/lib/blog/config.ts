@@ -26,6 +26,7 @@ export const siteConfig = {
     "JavaScript / TypeScript",
     "CSS / UI",
     "Network",
+    "CS",
     "AI",
     "Trouble Shooting",
     "TIL",

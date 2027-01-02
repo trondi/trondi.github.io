@@ -84,7 +84,7 @@ DOCKER_HOST=ssh://user@remote-server docker ps
 
 > "내 맥북에 Docker Desktop 설치했는데, 그럼 컨테이너가 macOS 위에서 돌고 있는 거네?"
 
-**아니다.** 컨테이너는 **반드시 Linux 커널 위에서만** 돈다. Docker는 Linux의 `namespace`/`cgroup`을 사용하기 때문이다.
+**아니다.** 컨테이너는 **반드시 Linux 커널 위에서만** 돈다. Docker는 Linux의 `namespace`/`cgroup`을 사용하기 때문이다. 커널이 무엇인지는 [커널이란 무엇인가](/posts/what-is-kernel)에서 따로 정리했다.
 
 ### 그럼 macOS에선 어떻게?
 
