@@ -45,7 +45,7 @@ stacking-context-order
 
 ## Stacking Context를 만드는 조건
 
-`z-index`가 동작하지 않을 때 이 목록 중 하나가 원인인 경우가 많다.
+문서의 루트인 `html`은 항상 Stacking Context를 만든다. 그 밖에는 아래 조건에 해당하는 요소가 새로 만든다. `z-index`가 동작하지 않을 때 이 목록 중 하나가 원인인 경우가 많다. 전체 조건은 [MDN 문서](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Positioned_layout/Stacking_context)에서 볼 수 있다.
 
 **가장 흔한 경우:**
 ```css
@@ -66,7 +66,11 @@ position: sticky; /* z-index 없어도 생성 */
 ```css
 opacity: 0.99;           /* opacity가 1 미만인 경우 */
 transform: translateX(0); /* transform이 none이 아닌 경우 */
+scale: 1;                 /* scale, rotate, translate도 none이 아니면 생성 */
 filter: blur(0px);        /* filter가 none이 아닌 경우 */
+backdrop-filter: blur(8px); /* 반투명 헤더에서 자주 쓴다 */
+clip-path: circle(50%);   /* clip-path, mask, perspective도 같다 */
+mix-blend-mode: multiply; /* normal이 아닌 경우 */
 will-change: transform;   /* 위 속성들처럼 생성 조건인 속성을 지정한 경우 */
 isolation: isolate;       /* 명시적으로 Stacking Context 생성 */
 ```
@@ -108,7 +112,7 @@ isolation: isolate;       /* 명시적으로 Stacking Context 생성 */
 
 모달의 `z-index`는 1000이지만 헤더에 가린다. 모달이 `.content`의 Stacking Context 안에 갇혀 있어서, 헤더와 비교되는 값은 모달의 1000이 아니라 `.content`의 0이기 때문이다. 모달의 `z-index`를 더 올려도 결과는 같다.
 
-`.content`에 `z-index`가 꼭 필요하지 않다면 지우면 된다. 지울 수 없다면 모달을 `.content` 밖으로 옮긴다. React에서는 `createPortal`로 `body` 바로 아래에 렌더링하는 방법을 많이 쓴다.
+`.content`에 `z-index`가 꼭 필요하지 않다면 지우면 된다. 지울 수 없다면 모달을 `.content` 밖으로 옮긴다. React에서는 [createPortal](https://react.dev/reference/react-dom/createPortal)로 `body` 바로 아래에 렌더링하는 방법을 많이 쓴다.
 
 ```jsx
 createPortal(<div className="modal">모달</div>, document.body);
@@ -162,7 +166,7 @@ createPortal(<div className="modal">모달</div>, document.body);
 }
 ```
 
-이 `z-index: 500`은 처음부터 적용되지 않는다. `z-index`는 `position`이 `static`이 아닌 요소나 flex, grid의 자식에만 적용되기 때문이다.
+이 `z-index: 500`은 처음부터 적용되지 않는다. `z-index`는 `position`이 `static`이 아닌 요소나 flex, grid의 자식에만 [적용되기 때문이다](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/z-index).
 
 그런데도 나타나는 동안에는 제대로 동작하는 것처럼 보인다. `opacity`가 1보다 작으면 Stacking Context가 생겨서, 겹쳐 있는 일반 요소보다 위에 그려지기 때문이다. `opacity`가 1이 되는 순간 Stacking Context가 사라지고, 툴팁은 뒤에 오는 요소에 가려진다.
 
@@ -181,7 +185,7 @@ createPortal(<div className="modal">모달</div>, document.body);
 
 ## isolation: isolate로 의도적으로 Stacking Context 만들기
 
-외부 `z-index` 경쟁에서 컴포넌트를 격리하고 싶을 때 사용한다.
+외부 `z-index` 경쟁에서 컴포넌트를 격리하고 싶을 때 사용한다. `position`이나 `z-index`를 바꾸지 않고 Stacking Context만 만든다.
 
 ```css
 /* 이 컴포넌트 내부의 z-index 전쟁이 외부에 영향을 주지 않음 */
@@ -207,6 +211,11 @@ createPortal(<div className="modal">모달</div>, document.body);
 부모가 많다면 Console에서 한 번에 확인할 수 있다. Elements 패널에서 요소를 선택한 뒤 아래 코드를 실행한다. `$0`은 현재 선택한 요소를 가리킨다.
 
 ```js
+const props = [
+  "transform", "translate", "scale", "rotate",
+  "filter", "backdropFilter", "perspective", "clipPath",
+];
+
 for (let el = $0; el; el = el.parentElement) {
   const s = getComputedStyle(el);
   const parent = el.parentElement && getComputedStyle(el.parentElement);
@@ -216,21 +225,21 @@ for (let el = $0; el; el = el.parentElement) {
     /fixed|sticky/.test(s.position) && `position: ${s.position}`,
     zIndexApplies && s.zIndex !== "auto" && `z-index: ${s.zIndex}`,
     s.opacity < 1 && `opacity: ${s.opacity}`,
-    s.transform !== "none" && "transform",
-    s.filter !== "none" && "filter",
+    ...props.filter((name) => s[name] && s[name] !== "none"),
+    s.mixBlendMode !== "normal" && "mix-blend-mode",
     s.isolation === "isolate" && "isolation",
-    /transform|opacity|filter/.test(s.willChange) && `will-change: ${s.willChange}`,
+    s.willChange !== "auto" && `will-change: ${s.willChange}`,
   ].filter(Boolean);
 
   if (reasons.length) console.log(el, reasons.join(", "));
 }
 ```
 
-출력된 요소가 Stacking Context를 만드는 부모들이다. 가리는 쪽 요소에서도 같은 코드를 실행해 보면, 두 요소가 어느 부모에서 갈라져 비교되는지 알 수 있다. 이 글에서 다룬 조건만 검사하므로 `mix-blend-mode`나 `clip-path` 같은 속성은 따로 확인해야 한다.
+출력된 요소가 Stacking Context를 만드는 후보다. 맨 처음에는 선택한 요소 자신이 나올 수도 있다. 가리는 쪽 요소에서도 같은 코드를 실행해 보면, 두 요소가 어느 부모에서 갈라져 비교되는지 알 수 있다. `will-change`는 값에 따라 Stacking Context를 만들지 않을 수도 있으니, 출력되면 값까지 확인한다. 자주 만나는 조건만 검사하므로 `mask` 같은 나머지 조건은 MDN 목록에서 확인한다.
 
 ### Layers 패널은 용도가 다르다
 
-DevTools의 Layers 패널은 페이지를 3D로 보여주지만, 여기에 나오는 것은 Stacking Context가 아니라 **합성 레이어**다. 합성 레이어는 브라우저가 따로 칠해 두고 합치는 단위이고, Stacking Context를 만든 요소가 모두 합성 레이어가 되지는 않는다. `z-index` 문제를 찾을 때보다 레이어가 너무 많이 생기는 성능 문제를 볼 때 쓴다.
+DevTools의 [Layers 패널](https://developer.chrome.com/docs/devtools/layers)은 페이지를 3D로 보여주지만, 여기에 나오는 것은 Stacking Context가 아니라 **합성 레이어**다. 합성 레이어는 브라우저가 따로 칠해 두고 합치는 단위이고, Stacking Context를 만든 요소가 모두 합성 레이어가 되지는 않는다. `z-index` 문제를 찾을 때보다 레이어가 너무 많이 생기는 성능 문제를 볼 때 쓴다.
 
 ### 임시로 격리
 
@@ -248,3 +257,14 @@ DevTools의 Layers 패널은 페이지를 3D로 보여주지만, 여기에 나�
 4. **`z-index`가 적용되는 요소인가?** `position`이 `static`이고 flex나 grid의 자식도 아니라면 `z-index`는 무시된다
 
 `z-index`를 무작정 올리는 것은 해결책이 아니다. Stacking Context 구조를 이해하고 원인을 찾는 것이 올바른 접근이다.
+
+---
+
+## 참고 문서
+
+- [MDN: Stacking context](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Positioned_layout/Stacking_context)
+- [MDN: z-index](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/z-index)
+- [MDN: isolation](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/isolation)
+- [MDN: will-change](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/will-change)
+- [React createPortal](https://react.dev/reference/react-dom/createPortal)
+- [Chrome DevTools Layers 패널](https://developer.chrome.com/docs/devtools/layers)
