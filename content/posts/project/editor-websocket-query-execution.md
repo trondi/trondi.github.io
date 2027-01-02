@@ -113,6 +113,8 @@ ws.current.socket.onmessage = (event) => {
 
 재귀도 큐 라이브러리도 아니고, `onmessage`가 다음 `send`를 미는 단순한 체인이다. Stop 버튼은 `ws.current.wsStop = true` 플래그를 세워서 체인이 다음 고리로 넘어가지 않게 한다. 쿼리 하나가 실패하면 결과 탭에 Fail을 찍고 체인을 끊는다. 마이그레이션 스크립트처럼 순서 의존적인 쿼리 묶음에서 3번이 실패했는데 4번이 실행되면 안 되니까.
 
+처음에는 전송할 때마다 100ms씩 기다리는 코드가 있었다. 이 대기를 걷어낸 과정은 [다중 쿼리의 100ms 대기 없애기](/posts/multi-query-fixed-delay)에 정리했다.
+
 세 가지 흐름을 펼쳐보면 이렇다.
 
 ```diagram
