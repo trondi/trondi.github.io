@@ -70,7 +70,7 @@ export default function HomePage() {
 
             <div className="mt-8 font-mono text-muted-foreground" style={{ fontSize: 9, letterSpacing: "0.08em", lineHeight: 1.8 }}>
               <div className="text-[hsl(var(--ring))] opacity-60">◎ TROND ARCHIVE</div>
-              <div>Seoul, KR — Frontend Engineer</div>
+              <div>Seoul, KR · Frontend Engineer</div>
             </div>
           </div>
 

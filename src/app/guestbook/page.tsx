@@ -2,7 +2,7 @@ import { Guestbook } from "@/components/blog/guestbook";
 
 export const metadata = {
   title: "Guestbook",
-  description: "방명록 — 자유롭게 한마디 남겨주세요.",
+  description: "방명록에 자유롭게 한마디 남겨주세요.",
 };
 
 export default function GuestbookPage() {
