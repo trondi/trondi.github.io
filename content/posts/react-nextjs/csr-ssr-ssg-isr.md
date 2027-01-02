@@ -1,5 +1,5 @@
 ---
-title: "CSR · SSR · SSG · ISR — 렌더링 전략 완전 비교"
+title: "CSR · SSR · SSG · ISR: 렌더링 전략 완전 비교"
 date: "2026-04-19"
 summary: "네 가지 렌더링 방식이 언제 HTML을 만들고, 데이터를 어디서 가져오며, 어떤 트레이드오프가 있는지 Next.js 기준으로 정리했다."
 category: "React / Next.js"
@@ -13,7 +13,7 @@ tags:
 featured: false
 ---
 
-# CSR · SSR · SSG · ISR — 렌더링 전략 완전 비교
+# CSR · SSR · SSG · ISR: 렌더링 전략 완전 비교
 
 ## 핵심 질문 하나
 
@@ -23,7 +23,7 @@ featured: false
 
 ---
 
-## CSR — Client Side Rendering
+## CSR: Client Side Rendering
 
 브라우저가 빈 HTML을 받은 뒤, JavaScript를 실행해 화면을 그린다.
 
@@ -56,7 +56,7 @@ featured: false
 
 ---
 
-## SSR — Server Side Rendering
+## SSR: Server Side Rendering
 
 요청이 들어올 때마다 서버에서 HTML을 생성해 전송한다.
 
@@ -92,7 +92,7 @@ export default async function Page({ params }: { params: { id: string } }) {
 
 ---
 
-## SSG — Static Site Generation
+## SSG: Static Site Generation
 
 빌드 타임에 HTML을 미리 생성해둔다. 요청이 오면 이미 만들어진 HTML을 그대로 반환한다.
 
@@ -129,9 +129,9 @@ export async function generateStaticParams() {
 
 ---
 
-## ISR — Incremental Static Regeneration
+## ISR: Incremental Static Regeneration
 
-SSG의 성능 + SSR의 최신성을 조합. 일정 시간이 지나면 백그라운드에서 페이지를 재생성한다.
+SSG의 성능과 SSR의 최신성을 조합한 방식이다. 일정 시간이 지나면 백그라운드에서 페이지를 재생성한다.
 
 ```
 첫 요청 → 캐시된 HTML 반환 (stale)
@@ -156,7 +156,7 @@ export default async function Page() {
 export const revalidate = 3600; // 파일 상단에 선언
 ```
 
-**On-demand Revalidation:** 특정 이벤트(CMS 업데이트 등)에 즉시 재생성 트리거
+**On-demand Revalidation:** 특정 이벤트(CMS 업데이트 등)가 일어나면 즉시 재생성을 트리거한다.
 
 ```ts
 // API Route
@@ -201,7 +201,7 @@ rendering-strategies
 
 ## Next.js App Router에서 전략 선택
 
-App Router에서는 `fetch()` 옵션과 동적 함수 사용 여부로 자동 결정된다.
+App Router에서는 `fetch()` 옵션을 어떻게 주는지, 동적 함수를 쓰는지에 따라 전략이 자동으로 결정된다.
 
 ```tsx
 // SSG (기본 — fetch 없거나 force-cache)

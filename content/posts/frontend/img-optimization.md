@@ -1,5 +1,5 @@
 ---
-title: "<img> 최적화 — loading, decoding, srcset, sizes 실제로 어떻게 쓰나"
+title: "<img> 최적화: loading, decoding, srcset, sizes 실제로 어떻게 쓰나"
 date: "2026-04-19"
 summary: "이미지 최적화에서 자주 보이는 loading, decoding, srcset, sizes 속성이 실제로 무슨 역할을 하는지, 언제 쓰고 언제 안 써도 되는지 정리했다."
 category: "Frontend"
@@ -17,7 +17,7 @@ featured: false
 
 ---
 
-## loading — 언제 다운로드할 것인가
+## loading: 언제 다운로드할 것인가
 
 ```html
 <img src="photo.jpg" loading="lazy" alt="사진">
@@ -40,7 +40,7 @@ featured: false
 
 ---
 
-## decoding — 어떻게 디코딩할 것인가
+## decoding: 어떻게 디코딩할 것인가
 
 ```html
 <img src="photo.jpg" decoding="async" alt="사진">
@@ -60,7 +60,7 @@ featured: false
 
 ---
 
-## fetchpriority — 다운로드 우선순위
+## fetchpriority: 다운로드 우선순위
 
 `loading`과 `decoding`보다 더 직접적으로 LCP를 개선한다.
 
@@ -72,11 +72,11 @@ featured: false
 <img src="decoration.jpg" fetchpriority="low" alt="">
 ```
 
-브라우저는 기본적으로 뷰포트 내 이미지를 `high`로 처리하지만, `fetchpriority="high"`를 명시하면 CSS 파싱 전에도 미리 다운로드를 시작한다.
+브라우저는 기본적으로 뷰포트 내 이미지를 `high`로 처리한다. 하지만 `fetchpriority="high"`를 명시하면 CSS 파싱 전에도 미리 다운로드를 시작한다.
 
 ---
 
-## srcset — 해상도별 이미지 제공
+## srcset: 해상도별 이미지 제공
 
 같은 이미지를 여러 해상도로 제공해서 디바이스에 맞는 것을 선택하게 한다.
 
@@ -111,9 +111,9 @@ Retina(2x) 디바이스에서는 `photo@2x.jpg`를 다운로드한다.
 
 ---
 
-## sizes — 이미지가 실제로 차지하는 너비
+## sizes: 이미지가 실제로 차지하는 너비
 
-`srcset`에 너비 디스크립터(`w`)를 쓸 때 반드시 함께 사용한다. CSS가 로드되기 전에 브라우저가 어떤 이미지를 다운로드할지 결정해야 하기 때문에 명시적으로 알려줘야 한다.
+`srcset`에 너비 디스크립터(`w`)를 쓸 때 반드시 함께 사용한다. 브라우저는 CSS가 로드되기 전에 어떤 이미지를 다운로드할지 결정해야 한다. 그래서 명시적으로 알려줘야 한다.
 
 ```html
 <img
@@ -127,7 +127,7 @@ Retina(2x) 디바이스에서는 `photo@2x.jpg`를 다운로드한다.
 >
 ```
 
-`sizes`는 CSS 미디어 쿼리와 동일한 문법이다. 첫 번째로 매칭되는 조건의 크기를 사용하고, 마지막 값은 기본값이다.
+`sizes`는 CSS 미디어 쿼리와 문법이 같다. 첫 번째로 매칭되는 조건의 크기를 사용한다. 마지막 값은 기본값이다.
 
 브라우저가 계산하는 방식:
 
@@ -141,7 +141,7 @@ Retina(2x) 디바이스에서는 `photo@2x.jpg`를 다운로드한다.
 
 ---
 
-## picture — 포맷 분기와 아트 디렉션
+## picture: 포맷 분기와 아트 디렉션
 
 ```html
 <!-- 포맷 분기: WebP를 지원하면 WebP, 아니면 JPEG -->
@@ -158,7 +158,7 @@ Retina(2x) 디바이스에서는 `photo@2x.jpg`를 다운로드한다.
 </picture>
 ```
 
-`<picture>`는 `<img>`의 대체재가 아니다. `<img>`를 포함해야 하고, `<img>`에 `alt`와 기본 `src`를 붙인다.
+`<picture>`는 `<img>`의 대체재가 아니다. 안에 `<img>`를 포함해야 한다. `alt`와 기본 `src`는 그 `<img>`에 붙인다.
 
 ---
 
@@ -199,4 +199,4 @@ Retina(2x) 디바이스에서는 `photo@2x.jpg`를 다운로드한다.
 <img src="photo.jpg" width="800" height="600" loading="lazy" alt="사진">
 ```
 
-`width`와 `height`를 명시하면 브라우저가 이미지 다운로드 전에 공간을 예약해서 CLS(Cumulative Layout Shift)를 방지한다. CSS로 크기를 조정하더라도 비율 힌트로 활용된다.
+`width`와 `height`를 명시하면 브라우저가 이미지를 다운로드하기 전에 공간을 예약한다. 그래서 CLS(Cumulative Layout Shift)를 방지한다. CSS로 크기를 조정하더라도 이 값은 비율 힌트로 활용된다.

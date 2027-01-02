@@ -1,5 +1,5 @@
 ---
-title: "Next.js App Router vs Pages Router — 최신 기준 비교"
+title: "Next.js App Router vs Pages Router: 최신 기준 비교"
 date: "2026-05-03"
 summary: "Next.js 16 기준으로 App Router와 Pages Router의 라우팅 구조, 데이터 패칭, 레이아웃, 서버 컴포넌트, API 작성 방식, 마이그레이션 기준을 비교했다."
 category: "React / Next.js"
@@ -12,19 +12,19 @@ tags:
 featured: false
 ---
 
-# Next.js App Router vs Pages Router — 최신 기준 비교
+# Next.js App Router vs Pages Router: 최신 기준 비교
 
 Next.js에는 현재 두 가지 라우터가 있다. 하나는 `app` 디렉토리를 사용하는 App Router이고, 다른 하나는 `pages` 디렉토리를 사용하는 Pages Router다.
 
-2026년 5월 기준 Next.js 최신 문서는 Next.js 16을 기준으로 설명하고 있으며, App Router를 최신 기능의 중심으로 둔다. Pages Router도 여전히 지원되지만, Next.js 공식 문서는 React의 최신 기능을 활용하려면 App Router로 마이그레이션하는 것을 권장한다. 참고: [Next.js App Router docs](https://nextjs.org/docs/app), [Next.js Pages Router docs](https://nextjs.org/docs/pages)
+2026년 5월 기준 Next.js 최신 문서는 Next.js 16을 기준으로 설명하고 있으며, App Router를 최신 기능의 중심으로 둔다. Pages Router도 여전히 지원된다. 다만 Next.js 공식 문서는 React의 최신 기능을 활용하려면 App Router로 마이그레이션하라고 권장한다. 참고: [Next.js App Router docs](https://nextjs.org/docs/app), [Next.js Pages Router docs](https://nextjs.org/docs/pages)
 
 ---
 
 ## 먼저 결론
 
-새 프로젝트라면 App Router를 선택하는 것이 기본값이다. Server Components, Server Functions, Suspense, nested layouts, loading UI, error boundary, Route Handlers 같은 최신 기능이 App Router 중심으로 설계되어 있기 때문이다.
+새 프로젝트라면 기본값은 App Router다. Server Components, Server Functions, Suspense, nested layouts, loading UI, error boundary, Route Handlers 같은 최신 기능이 App Router 중심으로 설계되어 있기 때문이다.
 
-기존 Pages Router 프로젝트라면 무조건 한 번에 갈아엎을 필요는 없다. Pages Router는 여전히 지원되고 있고, `app`과 `pages`는 같은 프로젝트에서 함께 사용할 수 있다. 다만 같은 URL 경로를 두 라우터에 동시에 만들면 충돌이 발생한다. 공식 문서도 App Router가 Pages Router보다 우선하며, 동일 경로 충돌은 빌드 타임 에러가 난다고 설명한다. 참고: [Next.js Routing docs](https://nextjs.org/docs/14/app/building-your-application/routing)
+기존 Pages Router 프로젝트라면 무조건 한 번에 갈아엎을 필요는 없다. Pages Router는 여전히 지원되고 있고, `app`과 `pages`는 같은 프로젝트에서 함께 사용할 수 있다. 다만 같은 URL 경로를 두 라우터에 동시에 만들면 충돌이 발생한다. 공식 문서도 App Router가 Pages Router보다 우선하며, 같은 경로가 충돌하면 빌드 타임 에러가 난다고 설명한다. 참고: [Next.js Routing docs](https://nextjs.org/docs/14/app/building-your-application/routing)
 
 | 상황 | 선택 |
 |---|---|
@@ -170,7 +170,7 @@ export default async function PostsPage() {
 }
 ```
 
-이 컴포넌트는 서버에서 실행된다. DB 접근, 파일 읽기, 서버 전용 환경변수 접근이 가능하고, 그 코드가 클라이언트 번들에 들어가지 않는다.
+이 컴포넌트는 서버에서 실행된다. DB에 접근하고, 파일을 읽고, 서버 전용 환경변수에 접근할 수 있다. 그 코드는 클라이언트 번들에 들어가지도 않는다.
 
 브라우저 이벤트, 상태, `useEffect`, `window`, `localStorage`가 필요하면 Client Component로 분리한다.
 
@@ -190,7 +190,7 @@ export function LikeButton() {
 }
 ```
 
-Pages Router는 전통적인 React 페이지 모델에 가깝다. 페이지 컴포넌트는 브라우저에서도 hydrate되고, 서버 전용 코드는 `getStaticProps`나 `getServerSideProps` 같은 별도 함수로 분리한다.
+Pages Router는 전통적인 React 페이지 모델에 가깝다. 페이지 컴포넌트는 브라우저에서도 hydrate된다. 서버 전용 코드는 `getStaticProps`나 `getServerSideProps` 같은 별도 함수로 분리한다.
 
 ```tsx
 export async function getServerSideProps() {
@@ -206,7 +206,7 @@ export default function PostsPage({ posts }) {
 }
 ```
 
-App Router는 “컴포넌트 자체가 서버에서 실행될 수 있다”는 모델이고, Pages Router는 “페이지 컴포넌트에 넘길 props를 별도 함수에서 만든다”는 모델이다.
+App Router는 “컴포넌트 자체가 서버에서 실행될 수 있다”는 모델이다. Pages Router는 “페이지 컴포넌트에 넘길 props를 별도 함수에서 만든다”는 모델이다.
 
 ---
 
@@ -258,7 +258,7 @@ export default async function PostPage({
 }
 ```
 
-Next.js 16 기준으로 중요한 변화가 있다. `params`, `searchParams`, `cookies()`, `headers()`, `draftMode()` 같은 request-time API는 비동기 접근이 기본이다. Next.js 16 업그레이드 문서에 따르면 v15에서 임시 동기 호환을 제공하던 request API가 v16부터는 비동기로만 접근된다. 참고: [Next.js Version 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16)
+Next.js 16 기준으로 중요한 변화가 있다. `params`, `searchParams`, `cookies()`, `headers()`, `draftMode()` 같은 request-time API는 비동기로 접근하는 것이 기본이다. Next.js 16 업그레이드 문서에 따르면 v15에서 동기 접근을 임시로 호환해 주던 request API가 v16부터는 비동기로만 접근된다. 참고: [Next.js Version 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16)
 
 App Router에서 캐싱과 재검증은 `fetch` 옵션이나 route segment config로 제어한다.
 
@@ -279,7 +279,7 @@ await fetch("https://api.example.com/posts", {
 });
 ```
 
-Pages Router는 `getStaticProps`, `getServerSideProps`처럼 “렌더링 전략별 API”가 분리되어 있고, App Router는 `fetch` 캐싱과 동적 API 사용 여부로 렌더링 동작이 결정된다.
+Pages Router는 `getStaticProps`, `getServerSideProps`처럼 “렌더링 전략별 API”가 분리되어 있다. App Router에서는 `fetch`를 어떻게 캐싱하는지, 동적 API를 쓰는지에 따라 렌더링 동작이 결정된다.
 
 ---
 
@@ -296,9 +296,9 @@ export default function Page() {
 }
 ```
 
-SSR/SSG 페이지 전환 중의 로딩 UI도 직접 router event나 상태 관리로 다루는 경우가 많았다.
+SSR/SSG 페이지가 전환되는 동안의 로딩 UI도 router event나 상태 관리로 직접 다루는 경우가 많았다.
 
-App Router는 loading과 error가 파일 규칙으로 들어왔다.
+App Router에서는 loading과 error가 파일 규칙으로 들어왔다.
 
 ```text
 app
@@ -324,7 +324,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
 }
 ```
 
-`loading.tsx`는 Suspense 기반의 즉시 로딩 UI를 만들고, `error.tsx`는 해당 segment 아래의 에러 경계 역할을 한다. 이 구조는 nested route와 잘 맞는다. 전체 페이지를 갈아엎지 않고 특정 segment만 로딩/에러 상태로 바꿀 수 있다.
+`loading.tsx`는 Suspense 기반의 즉시 로딩 UI를 만든다. `error.tsx`는 해당 segment 아래의 에러 경계 역할을 한다. 이 구조는 nested route와 잘 맞는다. 전체 페이지를 갈아엎지 않고 특정 segment만 로딩 상태나 에러 상태로 바꿀 수 있다.
 
 ---
 
@@ -365,7 +365,7 @@ export async function GET() {
 
 Route Handler는 Web Request/Response 표준에 더 가깝다. `GET`, `POST`, `PUT`, `DELETE` 같은 HTTP 메서드별 함수를 export한다.
 
-Pages Router의 API Routes가 사라진 것은 아니다. 기존 API Routes는 계속 사용할 수 있다. 하지만 App Router 기반 새 코드라면 Route Handler를 쓰는 것이 자연스럽다.
+Pages Router의 API Routes가 사라진 것은 아니다. 기존 API Routes는 계속 사용할 수 있다. 하지만 App Router로 새로 짜는 코드라면 Route Handler를 쓰는 것이 자연스럽다.
 
 ---
 
@@ -472,11 +472,11 @@ export function CurrentUrl() {
 
 ## React 버전 처리 차이
 
-최신 Next.js 문서에는 App Router와 Pages Router의 React 버전 처리 차이도 명시되어 있다. App Router는 React의 최신 기능을 포함한 canary release를 내장해서 사용하고, Pages Router는 프로젝트 `package.json`에 설치된 React 버전을 사용한다. 참고: [Next.js docs - App Router and Pages Router](https://nextjs.org/docs)
+최신 Next.js 문서에는 App Router와 Pages Router의 React 버전 처리 차이도 명시되어 있다. App Router는 React의 최신 기능을 포함한 canary release를 내장해서 사용한다. Pages Router는 프로젝트 `package.json`에 설치된 React 버전을 사용한다. 참고: [Next.js docs - App Router and Pages Router](https://nextjs.org/docs)
 
 이 차이는 앞으로 더 중요해질 수 있다. Server Components, Server Functions, Suspense 기반 라우팅 같은 기능은 App Router 중심으로 빠르게 들어오기 때문이다.
 
-즉 Pages Router가 당장 없어지는 것은 아니지만, 최신 React 기능을 Next.js 방식으로 가장 먼저 활용하는 경로는 App Router다.
+즉 Pages Router가 당장 없어지지는 않는다. 다만 최신 React 기능을 Next.js 방식으로 가장 먼저 활용할 수 있는 경로는 App Router다.
 
 ---
 
@@ -491,7 +491,7 @@ Next.js 16 기준으로 App Router 쪽에서 특히 봐야 할 변화는 다음�
 - routing/navigation prefetch와 cache 동작이 개선되었다.
 - 기존 `middleware` convention은 `proxy.ts` 방향으로 바뀌었다.
 
-이 내용은 App Router와 Pages Router의 직접 기능 비교라기보다, 최신 Next.js의 방향성을 보여준다. Next.js의 새로운 구조와 성능 개선은 App Router 중심으로 설명되는 경우가 많다. 참고: [Next.js 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16), [Next.js 16 release blog](https://nextjs.org/blog/next-16)
+이 내용은 App Router와 Pages Router의 기능을 직접 비교한 것이라기보다, 최신 Next.js의 방향성을 보여준다. Next.js의 새로운 구조와 성능 개선은 App Router 중심으로 설명되는 경우가 많다. 참고: [Next.js 16 upgrade guide](https://nextjs.org/docs/app/guides/upgrading/version-16), [Next.js 16 release blog](https://nextjs.org/blog/next-16)
 
 ---
 
@@ -609,7 +609,7 @@ Pages Router 유지가 틀린 선택은 아니다. 다만 새 기능을 계속 �
 
 App Router와 Pages Router의 차이는 폴더 이름 차이가 아니다. App Router는 React Server Components, Suspense, nested layouts, server-first data fetching을 전제로 한 새로운 애플리케이션 구조다. Pages Router는 `pages` 파일과 data fetching 함수 중심의 안정적인 기존 구조다.
 
-최신 Next.js 기준의 기본 선택은 App Router다. 새 프로젝트라면 App Router로 시작하는 것이 맞고, 기존 Pages Router 프로젝트는 안정성을 유지하면서 독립된 route부터 점진적으로 옮기는 방식이 현실적이다.
+최신 Next.js 기준의 기본 선택은 App Router다. 새 프로젝트라면 App Router로 시작하는 것이 맞다. 기존 Pages Router 프로젝트는 안정성을 유지하면서 독립된 route부터 점진적으로 옮기는 방식이 현실적이다.
 
 핵심은 이것이다.
 

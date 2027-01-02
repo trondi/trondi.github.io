@@ -1,5 +1,5 @@
 ---
-title: "Next.js Proxy로 BFF 만들기 — /api/proxy 패턴"
+title: "Next.js Proxy로 BFF 만들기: /api/proxy 패턴"
 date: "2026-05-04"
 summary: "브라우저 API 요청을 /api/proxy로 통일하고 Next.js Proxy에서 백엔드로 rewrite하는 BFF 패턴을 실제 프로젝트 구조를 바탕으로 정리했다."
 category: "React / Next.js"
@@ -12,9 +12,9 @@ tags:
 featured: false
 ---
 
-# Next.js Proxy로 BFF 만들기 — /api/proxy 패턴
+# Next.js Proxy로 BFF 만들기: /api/proxy 패턴
 
-프론트엔드에서 백엔드 API를 직접 호출하면 CORS, 쿠키, 환경별 origin 관리 문제가 생긴다.
+프론트엔드에서 백엔드 API를 직접 호출하면 CORS, 쿠키, 환경별 origin 관리 같은 문제가 생긴다.
 
 예를 들어 브라우저 코드에서 백엔드 주소를 직접 들고 있으면 환경마다 baseURL을 바꿔야 한다.
 
@@ -37,7 +37,7 @@ Browser
 
 ## 왜 /api/proxy를 쓰는가
 
-브라우저에서 백엔드를 직접 호출하는 구조는 단순하지만 운영 환경에서 불편해진다.
+브라우저에서 백엔드를 직접 호출하는 구조는 단순하다. 하지만 운영 환경에서는 불편해진다.
 
 ```text
 Browser
@@ -67,7 +67,7 @@ Next.js proxy.ts
 - 브라우저는 same-origin만 호출한다.
 - CORS 설정 부담이 줄어든다.
 - 백엔드 origin이 클라이언트 코드에 퍼지지 않는다.
-- 환경별 backend URL 교체가 쉬워진다.
+- 환경마다 backend URL을 바꾸기 쉬워진다.
 - 쿠키 기반 인증 흐름을 맞추기 쉽다.
 - API 호출 경로가 `/api/proxy`로 통일된다.
 
@@ -98,7 +98,7 @@ export const api = axios.create({
 api.get("/users");
 ```
 
-실제 요청 경로는 다음이 된다.
+실제 요청 경로는 다음과 같다.
 
 ```text
 GET /api/proxy/users
@@ -239,7 +239,7 @@ export function proxy(request: NextRequest) {
 }
 ```
 
-API rewrite와 같이 쓰려면 destination rewrite에 request headers를 넘긴다.
+API rewrite와 함께 쓰려면 destination으로 rewrite할 때 request headers를 넘긴다.
 
 ```ts
 return NextResponse.rewrite(destination, {
@@ -319,7 +319,7 @@ export default async function Page() {
 }
 ```
 
-CSR은 `/api/proxy`를 거치고, SSR은 서버에서 백엔드를 직접 호출하는 방식도 가능하다.
+CSR은 `/api/proxy`를 거치고, SSR은 서버에서 백엔드를 직접 호출하도록 나누는 방식도 가능하다.
 
 ```text
 CSR
@@ -354,7 +354,7 @@ SSR
 
 브라우저는 백엔드 origin을 모르고, Next.js Proxy가 요청을 백엔드로 rewrite한다.
 
-다만 Proxy는 얇게 유지해야 한다. 일반 HTTP API rewrite까지는 적합하지만, 복잡한 인증 로직이나 장기 스트리밍 연결은 Route Handler나 별도 서버로 분리하는 편이 낫다.
+다만 Proxy는 얇게 유지해야 한다. 일반 HTTP API를 rewrite하는 데까지는 적합하다. 하지만 복잡한 인증 로직이나 오래 이어지는 스트리밍 연결은 Route Handler나 별도 서버로 분리하는 편이 낫다.
 
 ---
 

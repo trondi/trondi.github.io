@@ -1,5 +1,5 @@
 ---
-title: "Next.js Proxy란 무엇인가 — middleware에서 proxy로 바뀐 이유"
+title: "Next.js Proxy란 무엇인가: middleware에서 proxy로 바뀐 이유"
 date: "2026-05-04"
 summary: "Next.js 16에서 middleware.ts가 proxy.ts로 바뀐 이유와 Proxy의 실행 위치, matcher, redirect, rewrite 사용 기준을 정리했다."
 category: "React / Next.js"
@@ -11,13 +11,13 @@ tags:
 featured: false
 ---
 
-# Next.js Proxy란 무엇인가 — middleware에서 proxy로 바뀐 이유
+# Next.js Proxy란 무엇인가: middleware에서 proxy로 바뀐 이유
 
 Next.js 16부터 기존 `middleware.ts` convention은 `proxy.ts`로 이름이 바뀌었다.
 
-기능이 완전히 새로 생긴 것은 아니다. 요청이 실제 page, route handler, static file에 도달하기 전에 가로채서 redirect, rewrite, header 조작 등을 수행하는 역할은 유지된다.
+기능이 완전히 새로 생긴 것은 아니다. 요청이 실제 page, route handler, static file에 도달하기 전에 가로채는 역할은 그대로다. 가로챈 요청에 redirect, rewrite, header 조작 같은 작업을 하는 것도 마찬가지다.
 
-다만 이름이 바뀐 이유가 중요하다. `middleware`라는 이름은 Express middleware처럼 애플리케이션 내부 로직을 계속 이어 붙이는 곳처럼 오해되기 쉽다. Next.js의 Proxy는 그런 용도보다는 애플리케이션 앞단의 네트워크 경계에서 요청을 다루는 얇은 계층에 가깝다.
+다만 이름이 바뀐 이유가 중요하다. `middleware`라는 이름만 보면 Express middleware처럼 애플리케이션 내부 로직을 계속 이어 붙이는 곳으로 오해하기 쉽다. Next.js의 Proxy는 그런 용도보다는 애플리케이션 앞단의 네트워크 경계에서 요청을 다루는 얇은 계층에 가깝다.
 
 참고: [Next.js Proxy docs](https://nextjs.org/docs/app/getting-started/proxy), [Renaming Middleware to Proxy](https://nextjs.org/docs/messages/middleware-to-proxy)
 
@@ -76,7 +76,7 @@ Request
 
 ## Proxy에서 할 수 있는 일
 
-대표적으로 다음 작업이 가능하다.
+대표적으로 다음과 같은 작업을 할 수 있다.
 
 - `NextResponse.next()`로 그대로 통과
 - `NextResponse.redirect()`로 다른 URL로 이동
@@ -151,15 +151,15 @@ export function proxy(request: NextRequest) {
 - WebSocket proxy
 - 무거운 로깅/분석 처리
 
-Proxy는 모든 요청 앞단에서 실행될 수 있기 때문에, 무거워지면 전체 애플리케이션의 병목이 된다.
+Proxy는 모든 요청의 앞단에서 실행될 수 있다. 그래서 무거워지면 전체 애플리케이션의 병목이 된다.
 
-공식 문서도 Proxy가 slow data fetching에 적합하지 않고, 단순 redirect는 먼저 `next.config`의 `redirects`를 고려하라고 설명한다. Proxy는 요청 데이터가 필요하거나 조건이 복잡할 때 쓰는 것이 맞다.
+공식 문서도 Proxy가 느린 data fetching에는 적합하지 않고, 단순 redirect는 먼저 `next.config`의 `redirects`를 고려하라고 설명한다. Proxy는 요청 데이터가 필요하거나 조건이 복잡할 때 쓰는 것이 맞다.
 
 ---
 
 ## matcher를 좁혀야 하는 이유
 
-`matcher: ["/:path*"]`는 모든 요청에 대해 Proxy가 실행된다는 뜻이다.
+`matcher: ["/:path*"]`는 모든 요청에서 Proxy가 실행된다는 뜻이다.
 
 ```ts
 export const config = {
@@ -207,7 +207,7 @@ export function proxy(request: NextRequest) {
 }
 ```
 
-하지만 이것만으로 권한 검증을 끝내면 위험하다. Proxy는 UX 개선용 1차 관문에 가깝다. 실제 보안 판단은 API, Route Handler, Server Function, 백엔드 내부에서 다시 해야 한다.
+하지만 이것만으로 권한 검증을 끝내면 위험하다. Proxy는 UX를 개선하는 1차 관문에 가깝다. 실제 보안 판단은 API, Route Handler, Server Function, 백엔드 내부에서 다시 해야 한다.
 
 특히 matcher에서 특정 경로가 빠지면 해당 요청은 Proxy를 거치지 않는다. 따라서 중요한 데이터 접근 제어를 Proxy 하나에만 의존하면 안 된다.
 
@@ -215,7 +215,7 @@ export function proxy(request: NextRequest) {
 
 ## 정리
 
-Next.js Proxy는 애플리케이션 내부 로직을 처리하는 곳이 아니라, 요청이 앱에 들어오기 전 네트워크 경계에서 가볍게 분기하는 곳이다.
+Next.js Proxy는 애플리케이션 내부 로직을 처리하는 곳이 아니다. 요청이 앱에 들어오기 전, 네트워크 경계에서 가볍게 분기하는 곳이다.
 
 - URL을 바꿔야 하면 Proxy가 적합하다.
 - request header를 추가해야 하면 Proxy가 적합하다.
