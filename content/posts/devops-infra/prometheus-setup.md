@@ -1,5 +1,5 @@
 ---
-title: "Prometheus 시리즈 ③ 셋업 — node_exporter부터 CORS까지 직접 구축하기"
+title: "Prometheus 시리즈 ③ 셋업: node_exporter부터 CORS까지 직접 구축하기"
 date: "2026-06-13"
 summary: "빈 서버에서 Prometheus가 도는 상태까지. node_exporter 설치, prometheus.yml 작성, 가장 헤매기 쉬운 name 라벨 함정, targets→graph→API 검증, 브라우저 직접 호출 시의 CORS·인증까지 직접 구축하며 정리했다."
 category: "DevOps · Infra"
@@ -12,7 +12,7 @@ tags:
 featured: false
 ---
 
-# Prometheus 시리즈 ③ 셋업 — node_exporter부터 CORS까지 직접 구축하기
+# Prometheus 시리즈 ③ 셋업: node_exporter부터 CORS까지 직접 구축하기
 
 > 시리즈 순서: [개념](/posts/prometheus-metrics-basics) → [쿼리](/posts/prometheus-promql-resource-usage) → **셋업** → [프론트](/posts/prometheus-uplot-chart)
 
@@ -33,11 +33,11 @@ node_exporter   ──scrape──▶  Prometheus     ◀──fetch──  대�
 
 ---
 
-## 1. node_exporter 설치 — 모니터링할 모든 서버에
+## 1. node_exporter 설치: 모니터링할 모든 서버에
 
 [1편](/posts/prometheus-metrics-basics)에서 봤듯 메트릭의 출발점은 node_exporter다. **모니터링 대상 서버 전부에** 하나씩 깔아야 한다.
 
-### 방법 A — 바이너리 + systemd (VM, 베어메탈)
+### 방법 A: 바이너리 + systemd (VM, 베어메탈)
 
 ```bash
 # 다운로드 후 배치
@@ -69,7 +69,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now node_exporter
 ```
 
-### 방법 B — Docker
+### 방법 B: Docker
 
 ```bash
 docker run -d --name node_exporter --restart unless-stopped \
@@ -99,7 +99,7 @@ node_cpu_seconds_total{cpu="0",mode="idle"} 89412.51
 
 ---
 
-## 2. Prometheus 설치 — 설정 파일은 하나뿐이다
+## 2. Prometheus 설치: 설정 파일은 하나뿐이다
 
 Prometheus 본체는 모니터링 서버 한 대에 띄운다. 핵심은 설정 파일 `prometheus.yml` 하나가 전부라는 점이다.
 
@@ -153,7 +153,7 @@ curl -X POST http://localhost:9090/-/reload
 
 ---
 
-## 3. 함정 — `name` 라벨은 알아서 생기지 않는다
+## 3. 함정: `name` 라벨은 알아서 생기지 않는다
 
 [2편](/posts/prometheus-promql-resource-usage) 끝에서 예고했던 그 문제다.
 
@@ -187,15 +187,15 @@ scrape_configs:
 
 ---
 
-## 4. 검증 — 세 단계로 확인한다
+## 4. 검증: 세 단계로 확인한다
 
 다 띄웠으면 차트 붙이기 전에 Prometheus 단에서 먼저 확인한다. 프론트엔드까지 연결한 다음에 "안 나오는데?"가 되면 원인 후보가 너무 많아진다. 단계마다 끊어서 보자.
 
-**1) 타겟 상태 — `http://모니터링서버:9090/targets`**
+**1) 타겟 상태: `http://모니터링서버:9090/targets`**
 
 등록한 타겟이 전부 **UP**(초록)인지 본다. DOWN이면 십중팔구 방화벽이거나 주소 오타다. 1편에서 말한 Pull 모델의 장점이 여기서 나온다. 긁으러 갔다 실패한 기록이 그대로 남아 있어서, 어느 서버가 왜 안 되는지 이 화면에서 바로 보인다.
 
-**2) 쿼리 테스트 — `http://모니터링서버:9090/graph`**
+**2) 쿼리 테스트: `http://모니터링서버:9090/graph`**
 
 내장 UI에 2편의 쿼리를 그대로 넣어본다.
 
@@ -205,7 +205,7 @@ scrape_configs:
 
 그래프가 그려지면 수집·저장·질의가 다 정상이라는 뜻이다. `name` 라벨도 여기서 확인한다. `node_cpu_seconds_total{name="srv1"}`을 넣어 결과가 나오는지 보면 된다.
 
-**3) API 직접 호출 — 프론트엔드가 쓸 바로 그 엔드포인트**
+**3) API 직접 호출: 프론트엔드가 쓸 바로 그 엔드포인트**
 
 ```bash
 curl 'http://모니터링서버:9090/api/v1/query_range?query=up&start=1718000000&end=1718003600&step=15s'
@@ -215,7 +215,7 @@ curl 'http://모니터링서버:9090/api/v1/query_range?query=up&start=171800000
 
 ---
 
-## 5. 브라우저에서 부를 준비 — CORS와 노출 범위
+## 5. 브라우저에서 부를 준비: CORS와 노출 범위
 
 이 시리즈의 최종 형태는 **브라우저가 Prometheus API를 직접 fetch하는** 구조다(중간에 백엔드 프록시를 두는 방법도 있지만, 그 얘기는 잠시 뒤에). 브라우저가 직접 부른다면 두 가지를 미리 챙겨야 한다.
 
@@ -230,20 +230,20 @@ command:
 
 여기가 막히면 증상이 특이하다. `curl`로는 잘 되는데 **브라우저에서만** 콘솔에 CORS 에러가 뜬다. "서버에선 되는데 브라우저에서 안 된다"면 십중팔구 이것이다.
 
-### 노출 범위 — Prometheus에는 인증이 없다
+### 노출 범위: Prometheus에는 인증이 없다
 
 더 중요한 쪽은 이것이다. Prometheus는 **기본적으로 인증이 없다.** 주소만 알면 누구나 모든 메트릭을 쿼리할 수 있다. 그런데 브라우저가 직접 부르는 구조에서는 Prometheus 주소가 프론트엔드 코드에 노출될 수밖에 없다.
 
 그래서 실무에서는 보통 둘 중 하나를 택한다.
 
-- **사설망 + 리버스 프록시** — Prometheus 자체는 내부망에만 두고, 앞에 nginx 같은 프록시를 세워 인증과 HTTPS를 처리한다. 브라우저는 프록시 주소만 안다.
-- **백엔드 프록시** — 프론트엔드는 자기 백엔드의 API만 부르고, 백엔드가 내부에서 Prometheus에 질의해 결과를 중계한다. CORS 문제도 같이 사라진다.
+- **사설망 + 리버스 프록시**: Prometheus 자체는 내부망에만 두고, 앞에 nginx 같은 프록시를 세워 인증과 HTTPS를 처리한다. 브라우저는 프록시 주소만 안다.
+- **백엔드 프록시**: 프론트엔드는 자기 백엔드의 API만 부르고, 백엔드가 내부에서 Prometheus에 질의해 결과를 중계한다. CORS 문제도 같이 사라진다.
 
 사내망 전용 대시보드라면 직접 호출로 시작해도 무방하지만, 외부에서 접근 가능한 서비스라면 둘 중 하나는 반드시 거치자.
 
 ---
 
-## 부록 — 로컬에서 한 번에 띄워보기
+## 부록: 로컬에서 한 번에 띄워보기
 
 본인 머신에서 일단 굴려보고 싶다면, node_exporter와 Prometheus를 compose 하나로 묶으면 된다.
 
@@ -287,4 +287,4 @@ scrape_configs:
 
 ---
 
-[**← ② 쿼리 — PromQL로 사용량 뽑아내기**](/posts/prometheus-promql-resource-usage) &nbsp;|&nbsp; [**다음: ④ 프론트 — uPlot 차트로 그리기 →**](/posts/prometheus-uplot-chart)
+[**← ② 쿼리(PromQL로 사용량 뽑아내기)**](/posts/prometheus-promql-resource-usage) &nbsp;|&nbsp; [**다음: ④ 프론트(uPlot 차트로 그리기) →**](/posts/prometheus-uplot-chart)

@@ -1,5 +1,5 @@
 ---
-title: "새 댓글 알림을 무료로 — Discord·Slack·Telegram 웹훅 비교"
+title: "새 댓글 알림을 무료로: Discord·Slack·Telegram 웹훅 비교"
 date: "2026-06-20"
 summary: "서버에서 이벤트가 생길 때 폰으로 즉시 알림을 받고 싶다면 메신저 웹훅이 가장 가볍다. Discord·Slack·Telegram·이메일(Resend)의 무료 웹훅을 셋업 난이도와 코드까지 비교했다."
 category: "DevOps · Infra"
@@ -12,7 +12,7 @@ tags:
 featured: false
 ---
 
-# 새 댓글 알림을 무료로 — 메신저 웹훅 비교
+# 새 댓글 알림을 무료로: 메신저 웹훅 비교
 
 블로그에 댓글 기능을 붙이고 나니 다음 고민이 생겼다. **새 댓글이 달렸는지 어떻게 알지?** 매번 DB 대시보드를 열어볼 순 없다.
 
@@ -36,7 +36,7 @@ if (webhook) {
 }
 ```
 
-**중요한 한 가지 — `await`하지 않는다.** 알림 서버가 느리거나 죽어도 본 기능(댓글 작성 응답)이 지연/실패하면 안 된다. 알림은 "있으면 좋은" 부가 기능이므로 실패를 무시한다.
+**중요한 점은 `await`하지 않는다는 것이다.** 알림 서버가 느리거나 죽어도 본 기능(댓글 작성 응답)이 지연/실패하면 안 된다. 알림은 "있으면 좋은" 부가 기능이므로 실패를 무시한다.
 
 ---
 
@@ -53,7 +53,7 @@ if (webhook) {
 
 ---
 
-## 1. Discord — 가장 쉬움
+## 1. Discord: 가장 쉬움
 
 채널 설정에서 URL만 받으면 끝. 앱 심사도 없다.
 
@@ -69,7 +69,7 @@ body: JSON.stringify({
 
 > Discord는 본문 필드가 **`content`**이고 마크다운을 지원한다. 링크를 넣으면 자동으로 클릭 가능해진다.
 
-## 2. Slack — 업무용으로 쓴다면
+## 2. Slack: 업무용으로 쓴다면
 
 ```
 api.slack.com/apps → Create App → Incoming Webhooks 활성화 → URL 복사
@@ -81,7 +81,7 @@ body: JSON.stringify({ text: `💬 새 댓글\n*${name}*: ${preview}` })
 
 > 본문 필드가 **`text`**. 앱을 만드는 단계가 있어 Discord보다 약간 번거롭다.
 
-## 3. Telegram — 봇 토큰 + chat_id
+## 3. Telegram: 봇 토큰 + chat_id
 
 ```
 @BotFather에게 /newbot → 봇 토큰 발급
@@ -98,7 +98,7 @@ fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
 
 > URL에 토큰, 본문에 `chat_id`가 필요해 **시크릿이 2개**다.
 
-## 4. 이메일 (Resend) — 메신저를 안 쓴다면
+## 4. 이메일 (Resend): 메신저를 안 쓴다면
 
 무료 티어 월 3,000통. 메신저 대신 메일로 받고 싶을 때.
 
@@ -131,7 +131,7 @@ fetch("https://api.resend.com/emails", {
 
 - 서버 이벤트 알림은 **메신저 웹훅**이 가장 가볍고 무료다.
 - **Discord**가 셋업 가장 쉬움(2분, URL 하나). Slack·Telegram도 무료지만 단계가 더 있다.
-- 알림 호출은 **fire-and-forget** — 본 기능을 막지 않게 `await`하지 않는다.
+- 알림 호출은 **fire-and-forget**으로 한다. 본 기능을 막지 않게 `await`하지 않는다.
 - URL은 시크릿으로만, 본문은 잘라서, 링크는 포함.
 
 > 이 블로그의 댓글·방명록 알림이 Discord 웹훅으로 동작한다. 전체 구조는 [정적 블로그에 동적 기능 더하기](/posts/static-blog-dynamic-features) 참고.

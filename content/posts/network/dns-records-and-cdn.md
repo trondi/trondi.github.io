@@ -1,5 +1,5 @@
 ---
-title: "DNS 레코드와 CDN — A 레코드 한 줄 뒤에 숨은 것들"
+title: "DNS 레코드와 CDN: A 레코드 한 줄 뒤에 숨은 것들"
 date: "2026-06-05"
 summary: "DNS는 도메인을 IP로 바꾸기만 하는 게 아니다. A·AAAA·CNAME·MX·TXT 같은 레코드의 역할과 TTL, 그리고 같은 도메인이 사용자마다 다른 서버로 연결되는 CDN·GeoDNS의 원리를 정리했다."
 category: "Network"
@@ -36,7 +36,7 @@ featured: false
 
 ---
 
-## TTL — 캐시가 사는 시간
+## TTL: 캐시가 사는 시간
 
 각 레코드에는 **TTL(Time To Live)**이 붙는다. 조회 결과를 리졸버가 이 시간 동안 캐시한다는 뜻이다.
 
@@ -47,7 +47,7 @@ featured: false
 
 ---
 
-## CDN과 GeoDNS — 같은 도메인, 다른 서버
+## CDN과 GeoDNS: 같은 도메인, 다른 서버
 
 여기서 DNS의 진짜 힘이 나온다. 큰 서비스는 사용자가 전 세계에 있는데, 모두가 한국의 서버 하나로 접속하면 먼 사용자는 느리다. 그래서 **CDN(Content Delivery Network)**은 콘텐츠를 세계 곳곳의 엣지 서버에 복제해 두고, **사용자를 가장 가까운 서버로 보낸다.**
 
@@ -76,6 +76,6 @@ featured: false
 
 ## 참고 문서
 
-- [Cloudflare — DNS record types](https://www.cloudflare.com/learning/dns/dns-records/)
-- [MDN — What is a domain name?](https://developer.mozilla.org/en-US/docs/Learn/Common_questions/Web_mechanics/What_is_a_domain_name)
-- [Cloudflare — What is a CDN?](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/)
+- [Cloudflare: DNS record types](https://www.cloudflare.com/learning/dns/dns-records/)
+- [MDN: What is a domain name?](https://developer.mozilla.org/en-US/docs/Learn/Common_questions/Web_mechanics/What_is_a_domain_name)
+- [Cloudflare: What is a CDN?](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/)

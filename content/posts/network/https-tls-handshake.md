@@ -1,5 +1,5 @@
 ---
-title: "HTTPS와 TLS 핸드셰이크 — 처음 만난 둘이 어떻게 비밀을 나누나"
+title: "HTTPS와 TLS 핸드셰이크: 처음 만난 둘이 어떻게 비밀을 나누나"
 date: "2026-06-05"
 summary: "DNS로 IP를 찾은 다음, 브라우저와 서버는 어떻게 안전한 통신 터널을 만드는가. 대칭·비대칭 암호의 조합, TLS 핸드셰이크의 단계, 인증서와 CA로 상대를 신뢰하는 방법을 정리했다."
 category: "Network"
@@ -34,7 +34,7 @@ HTTPS는 TLS(Transport Layer Security)를 입혀 이 셋을 동시에 해결한�
 
 ---
 
-## 핵심 난제 — 키를 어떻게 나누나
+## 핵심 난제: 키를 어떻게 나누나
 
 암호화에는 두 종류가 있고, 둘 다 한계가 있다.
 
@@ -90,7 +90,7 @@ TLS 1.3은 이 과정을 정리해 **1-RTT(왕복 한 번)**로 단축했고, �
 
 ---
 
-## 인증서와 CA — 공개키가 진짜 그 서버 것인가
+## 인증서와 CA: 공개키가 진짜 그 서버 것인가
 
 핸드셰이크에 빈틈이 하나 있다. 서버가 공개키를 보내준다 해도, 중간자가 가로채서 **자기 공개키를 서버 것인 척** 끼워 넣으면? 브라우저는 중간자와 비밀 키를 나눠버리고, 중간자는 모든 걸 복호화한다. 이게 중간자 공격(MITM)이다.
 
@@ -138,7 +138,7 @@ DNS가 "어디로 갈지"를 정했다면, TLS는 "안전하게 가는 길"을 �
 
 ## 참고 문서
 
-- [MDN — Transport Layer Security (TLS)](https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security)
-- [Cloudflare — What happens in a TLS handshake?](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/)
-- [MDN — How does HTTPS work?](https://developer.mozilla.org/en-US/docs/Web/Security)
-- [RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3](https://datatracker.ietf.org/doc/html/rfc8446)
+- [MDN: Transport Layer Security (TLS)](https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security)
+- [Cloudflare: What happens in a TLS handshake?](https://www.cloudflare.com/learning/ssl/what-happens-in-a-tls-handshake/)
+- [MDN: How does HTTPS work?](https://developer.mozilla.org/en-US/docs/Web/Security)
+- [RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3](https://datatracker.ietf.org/doc/html/rfc8446)

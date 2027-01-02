@@ -1,5 +1,5 @@
 ---
-title: "인증과 인가 — 세션-쿠키 방식과 JWT 토큰 방식"
+title: "인증과 인가: 세션-쿠키 방식과 JWT 토큰 방식"
 date: "2026-06-05"
 summary: "HTTP는 무상태인데 어떻게 로그인 상태를 유지하는가. 인증과 인가의 차이, 서버가 상태를 갖는 세션-쿠키 방식과 토큰에 정보를 담는 JWT 방식의 트레이드오프, 그리고 토큰을 어디에 둘지를 정리했다."
 category: "Network"
@@ -18,14 +18,14 @@ featured: false
 
 먼저 자주 섞이는 두 단어부터 구분한다.
 
-- **인증(Authentication)**: "너 누구야?" — 신원 확인. 로그인.
-- **인가(Authorization)**: "너 이거 해도 돼?" — 권한 확인. 접근 제어.
+- **인증(Authentication)**: "너 누구야?"를 묻는 신원 확인이다. 로그인이 여기에 해당한다.
+- **인가(Authorization)**: "너 이거 해도 돼?"를 묻는 권한 확인이다. 접근 제어가 여기에 해당한다.
 
 로그인은 인증이고, "관리자만 이 페이지 접근" 같은 건 인가다. [HTTP 상태 코드](/posts/http-basics)의 401(인증 안 됨)과 403(권한 없음)이 정확히 이 둘에 대응한다.
 
 ---
 
-## 방식 1 — 세션-쿠키 (서버가 상태를 갖는다)
+## 방식 1: 세션-쿠키 (서버가 상태를 갖는다)
 
 전통적인 방식이다. 서버가 로그인한 사용자의 상태를 직접 들고 있는다.
 
@@ -42,7 +42,7 @@ featured: false
 
 ---
 
-## 방식 2 — JWT 토큰 (토큰 자체에 정보가 있다)
+## 방식 2: JWT 토큰 (토큰 자체에 정보가 있다)
 
 JWT(JSON Web Token)는 사용자 정보를 **토큰 안에 담아** 서버가 저장하지 않게 한다.
 
@@ -62,7 +62,7 @@ JWT 구조:  헤더.페이로드.서명   (각각 base64url 인코딩)
 
 ---
 
-## 무엇을 언제 — 비교
+## 무엇을 언제: 비교
 
 | | 세션-쿠키 | JWT 토큰 |
 |---|---|---|
@@ -75,7 +75,7 @@ JWT 구조:  헤더.페이로드.서명   (각각 base64url 인코딩)
 
 ---
 
-## 토큰을 어디에 두나 — 저장 위치의 보안
+## 토큰을 어디에 두나: 저장 위치의 보안
 
 발급받은 세션ID나 토큰을 클라이언트 어디에 둘지가 보안을 가른다. ([브라우저 저장소 비교](/posts/browser-storage)와 이어진다.)
 
@@ -99,7 +99,7 @@ JWT 구조:  헤더.페이로드.서명   (각각 base64url 인코딩)
 
 ## 참고 문서
 
-- [MDN — Authentication](https://developer.mozilla.org/en-US/docs/Web/Security/Authentication)
-- [MDN — HTTP authentication](https://developer.mozilla.org/en-US/docs/Web/HTTP/Authentication)
-- [jwt.io — Introduction to JSON Web Tokens](https://jwt.io/introduction)
-- [OWASP — Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+- [MDN: Authentication](https://developer.mozilla.org/en-US/docs/Web/Security/Authentication)
+- [MDN: HTTP authentication](https://developer.mozilla.org/en-US/docs/Web/HTTP/Authentication)
+- [jwt.io: Introduction to JSON Web Tokens](https://jwt.io/introduction)
+- [OWASP: Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)

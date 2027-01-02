@@ -1,5 +1,5 @@
 ---
-title: "Prometheus 시리즈 ② 쿼리 — PromQL로 CPU·메모리·네트워크 사용량 뽑아내기"
+title: "Prometheus 시리즈 ② 쿼리: PromQL로 CPU·메모리·네트워크 사용량 뽑아내기"
 date: "2026-06-12"
 summary: "100 - avg by (instance)(rate(...)) 한 줄을 다섯 단계로 분해한다. rate()가 필요한 이유, idle을 뒤집는 발상, 메모리·네트워크 쿼리, query_range의 step과 lookback 차이까지 인터랙티브 시각화와 함께 정리했다."
 category: "DevOps · Infra"
@@ -12,7 +12,7 @@ tags:
 featured: false
 ---
 
-# Prometheus 시리즈 ② 쿼리 — PromQL로 CPU·메모리·네트워크 사용량 뽑아내기
+# Prometheus 시리즈 ② 쿼리: PromQL로 CPU·메모리·네트워크 사용량 뽑아내기
 
 > 시리즈 순서: [개념](/posts/prometheus-metrics-basics) → **쿼리** → [셋업](/posts/prometheus-setup) → [프론트](/posts/prometheus-uplot-chart)
 
@@ -32,7 +32,7 @@ featured: false
 
 ---
 
-## 1. 출발 전에 — 왜 CPU 사용률을 "직접" 못 가져오나
+## 1. 출발 전에: 왜 CPU 사용률을 "직접" 못 가져오나
 
 가장 먼저 부딪히는 사실이 있다. node_exporter에는 `cpu_usage_percent` 같은 메트릭이 **없다.**
 
@@ -47,7 +47,7 @@ featured: false
 
 ---
 
-## 2. CPU 사용률 — 다섯 단계로 분해
+## 2. CPU 사용률: 다섯 단계로 분해
 
 쿼리를 안쪽부터 다시 보자.
 
@@ -56,7 +56,7 @@ featured: false
         └ ④ 코어 평균       └ ③ 초당 증가율   └ ① 메트릭  └ ② 라벨 필터        ⑤ 뒤집기
 ```
 
-### ① 메트릭 선택 — `node_cpu_seconds_total`
+### ① 메트릭 선택: `node_cpu_seconds_total`
 
 1편에서 본 그 Counter다. 코어별 × mode별로 "누적 초"가 쌓여 있다.
 
@@ -67,7 +67,7 @@ node_cpu_seconds_total{cpu="1",mode="idle"}    90105.88
 ...
 ```
 
-### ② 라벨 필터 — `{mode="idle"}`
+### ② 라벨 필터: `{mode="idle"}`
 
 중괄호 안의 조건은 SQL의 WHERE와 같다. 수십 개 시계열 중 **idle 줄만** 남긴다.
 
@@ -78,7 +78,7 @@ node_cpu_seconds_total{cpu="1",mode="idle"}    90105.88
 
 여전히 코어 수만큼 시계열이 남아 있다는 점에 주의하자.
 
-### ③ `rate(...[1m])` — Counter를 비율로
+### ③ `rate(...[1m])`: Counter를 비율로
 
 1편의 주행거리계 비유를 그대로 쓰면 된다. 누적값 자체는 의미가 없고, **얼마나 빨리 늘고 있는지**가 의미다.
 
@@ -90,7 +90,7 @@ rate = 0.82   →   1초 중 0.82초를 놀았다   →   코어가 82% idle
 
 Counter가 0~1 사이의 비율로 바뀌는 순간이다.
 
-### ④ `avg by (instance)` — 코어를 서버로 합치기
+### ④ `avg by (instance)`: 코어를 서버로 합치기
 
 아직 코어별로 값이 따로 논다. 차트에 그리고 싶은 건 코어가 아니라 **서버 한 대당 선 하나**다.
 
@@ -103,7 +103,7 @@ Counter가 0~1 사이의 비율로 바뀌는 순간이다.
 
 `by (instance)`가 빠지면 모든 서버가 하나의 값으로 뭉개진다. 서버별 선을 원한다면 이 부분이 필수다.
 
-### ⑤ `* 100`, 그리고 `100 -` — 뒤집기
+### ⑤ `* 100`, 그리고 `100 -`: 뒤집기
 
 남은 건 산수다. 0.86이라는 비율을 `* 100`으로 86%로 만들고, 이건 **노는 비율**이니 `100 - 86 = 14%`로 뒤집으면 사용률이 된다.
 
@@ -119,7 +119,7 @@ Counter가 0~1 사이의 비율로 바뀌는 순간이다.
 
 ---
 
-## 3. 메모리 사용률 — rate()가 없어서 짧다
+## 3. 메모리 사용률: rate()가 없어서 짧다
 
 ```promql
 (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100
@@ -149,7 +149,7 @@ CPU와 구조를 비교해 보면 1편에서 말한 분기가 그대로 드러�
 
 ---
 
-## 4. 네트워크 — rate() 다음은 단위 환산
+## 4. 네트워크: rate() 다음은 단위 환산
 
 ```promql
 rate(node_network_transmit_bytes_total[1m]) * 8 / 1024 / 1024    # 송신(TX)
@@ -171,7 +171,7 @@ rate(node_network_receive_bytes_total[1m])  * 8 / 1024 / 1024    # 수신(RX)
 
 ---
 
-## 5. 서버 선택 — 쿼리에 라벨을 끼워 넣기
+## 5. 서버 선택: 쿼리에 라벨을 끼워 넣기
 
 지금까지의 쿼리는 Prometheus가 아는 **모든 서버**를 대상으로 한다. 실제 대시보드에서는 사용자가 서버를 골라서 본다. 이건 새 쿼리를 만드는 게 아니라, 기존 쿼리의 라벨 필터에 조건을 하나 더하는 것으로 해결된다.
 
@@ -189,12 +189,12 @@ node_cpu_seconds_total{mode="idle", name=~"srv1|srv2|srv3"}
 
 ---
 
-## 6. 차트용 질의 — query_range와 step
+## 6. 차트용 질의: query_range와 step
 
 쿼리를 완성했으니 마지막으로, 이걸 **차트용으로** 호출하는 방법이다. Prometheus의 HTTP API에는 질의가 두 종류 있다.
 
-- `/api/v1/query` — **지금 이 순간**의 값 하나 (instant query)
-- `/api/v1/query_range` — **구간 전체**를 일정 간격으로 평가한 값들 (range query)
+- `/api/v1/query`: **지금 이 순간**의 값 하나 (instant query)
+- `/api/v1/query_range`: **구간 전체**를 일정 간격으로 평가한 값들 (range query)
 
 차트는 선을 그려야 하니 당연히 후자다.
 
@@ -210,8 +210,8 @@ GET /api/v1/query_range
 
 헷갈리기 쉬운 게 하나 있다. `rate(...[1m])`의 `[1m]`과 `step`은 **서로 다른 축**이다.
 
-- `step` — 점을 **얼마나 촘촘히 찍을지** (결과 해상도)
-- `[1m]` — 각 점을 계산할 때 **과거를 얼마나 돌아볼지** (lookback 구간)
+- `step`: 점을 **얼마나 촘촘히 찍을지** (결과 해상도)
+- `[1m]`: 각 점을 계산할 때 **과거를 얼마나 돌아볼지** (lookback 구간)
 
 step을 좁히면 점이 많아져 선이 부드러워지는 대신 계산량이 늘고, `[1m]`을 넓히면 순간 스파이크가 뭉개지는 대신 선이 안정된다. 보통 짧은 구간을 볼 땐 step을 좁게, 며칠 단위를 볼 땐 step을 넓게 잡는 식으로 트레이드오프를 조절한다.
 
@@ -227,4 +227,4 @@ step을 좁히면 점이 많아져 선이 부드러워지는 대신 계산량이
 
 ---
 
-[**← ① 개념 — 메트릭의 출발점**](/posts/prometheus-metrics-basics) &nbsp;|&nbsp; [**다음: ③ 셋업 — Prometheus 직접 구축하기 →**](/posts/prometheus-setup)
+[**← ① 개념(메트릭의 출발점)**](/posts/prometheus-metrics-basics) &nbsp;|&nbsp; [**다음: ③ 셋업(Prometheus 직접 구축하기) →**](/posts/prometheus-setup)

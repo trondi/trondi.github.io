@@ -1,5 +1,5 @@
 ---
-title: "Prometheus 시리즈 ① 개념 — 서버의 CPU·메모리 사용량은 어디서 오는가"
+title: "Prometheus 시리즈 ① 개념: 서버의 CPU·메모리 사용량은 어디서 오는가"
 date: "2026-06-11"
 summary: "차트에 찍히는 'CPU 14%'는 어디서 오는가. node_exporter의 /metrics, Counter와 Gauge의 차이, Prometheus의 Pull 모델과 TSDB 저장 구조를 코드 이전의 개념부터 정리했다."
 category: "DevOps · Infra"
@@ -12,7 +12,7 @@ tags:
 featured: false
 ---
 
-# Prometheus 시리즈 ① 개념 — 서버의 CPU·메모리 사용량은 어디서 오는가
+# Prometheus 시리즈 ① 개념: 서버의 CPU·메모리 사용량은 어디서 오는가
 
 > 시리즈 순서: **개념** → [쿼리](/posts/prometheus-promql-resource-usage) → [셋업](/posts/prometheus-setup) → [프론트](/posts/prometheus-uplot-chart)
 
@@ -26,7 +26,7 @@ featured: false
 
 ---
 
-## 1. 큰 그림 — 4단계 파이프라인
+## 1. 큰 그림: 4단계 파이프라인
 
 서버의 숫자 하나가 차트의 점 하나가 되기까지는 네 단계를 거친다.
 
@@ -49,7 +49,7 @@ node_exporter   ──scrape──▶  Prometheus     ◀──query──  차�
 
 ---
 
-## 2. node_exporter — 서버에 상주하는 "측정기"
+## 2. node_exporter: 서버에 상주하는 "측정기"
 
 Prometheus는 사실 **서버의 CPU나 메모리를 직접 모른다.** 그 일은 각 서버에 깔린 **exporter**가 한다. 가장 대표적인 게 **node_exporter**다. 리눅스의 `/proc`, `/sys`를 읽어 하드웨어/커널 상태를 숫자로 바꿔주는 작은 데몬이다.
 
@@ -80,7 +80,7 @@ node_memory_MemTotal_bytes      16777216000
 
 그리고 **이 한 줄이 곧 하나의 "시계열(time series)"**이다. `node_cpu_seconds_total{cpu="0",mode="idle"}`와 `node_cpu_seconds_total{cpu="0",mode="user"}`는 이름은 같아도 라벨이 다르므로 **서로 완전히 다른 시계열**이다.
 
-### 라벨 곱셈 — 한 메트릭이 수십 줄이 되는 이유
+### 라벨 곱셈: 한 메트릭이 수십 줄이 되는 이유
 
 위에서 `node_cpu_seconds_total`이 왜 여러 줄일까. **CPU 코어 수 × mode 수**만큼 줄이 생기기 때문이다.
 
@@ -105,11 +105,11 @@ node_memory_MemTotal_bytes      16777216000
 
 ---
 
-## 3. Counter vs Gauge — 이 구분이 모든 걸 가른다
+## 3. Counter vs Gauge: 이 구분이 모든 걸 가른다
 
 메트릭을 처음 볼 때 반드시 익혀야 할 단 하나의 개념이 있다. 위 텍스트에 적혀 있던 `# TYPE ... counter`와 `# TYPE ... gauge`다.
 
-### Gauge — 그 순간의 값
+### Gauge: 그 순간의 값
 
 ```
 node_memory_MemAvailable_bytes   6871947264
@@ -117,7 +117,7 @@ node_memory_MemAvailable_bytes   6871947264
 
 **지금 이 순간** 사용 가능한 메모리 바이트다. 시간이 지나면 오르락내리락한다. 온도계나 속도계 같은 거라, **그 값 자체가 의미**가 있다. 그대로 쓰면 된다.
 
-### Counter — 계속 쌓이는 누적값
+### Counter: 계속 쌓이는 누적값
 
 ```
 node_cpu_seconds_total{mode="idle"}   89412.51   →   89427.83   →   89442.10 ...
@@ -143,7 +143,7 @@ Counter도 똑같다. `89412 → 89427`(15초 동안 +15)이라는 변화율을 
 
 ---
 
-## 4. Pull 모델 — Prometheus가 직접 "가지러 간다"
+## 4. Pull 모델: Prometheus가 직접 "가지러 간다"
 
 많은 모니터링 시스템은 각 서버가 중앙으로 데이터를 **보낸다(push).** Prometheus는 반대다. **Prometheus가 각 서버의 `/metrics`를 주기적으로 직접 긁어온다(pull).**
 
@@ -167,7 +167,7 @@ Pull 모델의 장점은 직관적이다. **"긁으러 갔는데 응답이 없�
 
 ---
 
-## 5. TSDB — 긁어온 값은 어떻게 저장되나
+## 5. TSDB: 긁어온 값은 어떻게 저장되나
 
 Prometheus는 긁어온 값을 자체 **시계열 데이터베이스(TSDB)**에 저장한다. 저장 구조는 딱 두 단어로 이해된다.
 
@@ -183,7 +183,7 @@ Series C  ─●──●──●──●──●──▶
            15s 간격으로 한 점씩 쌓인다
 ```
 
-15초마다 scrape할 때마다, **모든 series에 점이 하나씩** 추가된다. 이렇게 쌓인 점들을 시간 축으로 이으면 — 그게 바로 우리가 차트에서 보는 **선**이다.
+15초마다 scrape할 때마다, **모든 series에 점이 하나씩** 추가된다. 이렇게 쌓인 점들을 시간 축으로 이으면, 그게 바로 우리가 차트에서 보는 **선**이다.
 
 한 가지만 미리 봐두자. Prometheus에 질의하면 결과가 series마다 `[시각, 값]` 쌍의 배열로 돌아온다.
 
@@ -222,4 +222,4 @@ Series C  ─●──●──●──●──●──▶
 
 ---
 
-**← 이전 글 없음** &nbsp;|&nbsp; [**다음: ② 쿼리 — PromQL로 사용량 뽑아내기 →**](/posts/prometheus-promql-resource-usage)
+**← 이전 글 없음** &nbsp;|&nbsp; [**다음: ② 쿼리(PromQL로 사용량 뽑아내기) →**](/posts/prometheus-promql-resource-usage)

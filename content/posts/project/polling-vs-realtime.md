@@ -1,5 +1,5 @@
 ---
-title: "Polling, SSE, WebSocket — 클러스터 설치 상태에 무엇을 골랐나"
+title: "Polling, SSE, WebSocket: 클러스터 설치 상태에 무엇을 골랐나"
 date: "2026-05-31"
 summary: "실시간 알람에는 SSE를 쓰는데, 클러스터 설치 상태 화면에서는 Short Polling을 골랐다. 같은 '서버 → 클라이언트 실시간' 문제인데 왜 선택이 달랐는지 정리했다."
 category: "Project"
@@ -12,7 +12,7 @@ tags:
 featured: false
 ---
 
-# Polling, SSE, WebSocket — 클러스터 설치 상태에 무엇을 골랐나
+# Polling, SSE, WebSocket: 클러스터 설치 상태에 무엇을 골랐나
 
 알람 시스템에서는 [SSE를 쓴다](/posts/sse-shared-worker-in-practice). 그런데 같은 프로젝트의 클러스터 설치 상태 화면에서는 **Short Polling**을 선택했다.
 
@@ -24,8 +24,8 @@ featured: false
 
 둘을 가르는 핵심은 **클라이언트 요청 간격이 아니라, 서버가 응답을 즉시 주는가 보류하는가** 다.
 
-- **Short Polling** — 클라이언트가 일정 간격(`setInterval`)으로 요청하고, 서버는 즉시 응답한다. 데이터가 없으면 빈 응답이라도 바로 돌려준다.
-- **Long Polling** — 클라이언트가 요청하면 서버가 **데이터가 생길 때까지 응답을 보류**한다. 클라이언트는 응답을 받으면 즉시 다음 요청을 보낸다.
+- **Short Polling**: 클라이언트가 일정 간격(`setInterval`)으로 요청하고, 서버는 즉시 응답한다. 데이터가 없으면 빈 응답이라도 바로 돌려준다.
+- **Long Polling**: 클라이언트가 요청하면 서버가 **데이터가 생길 때까지 응답을 보류**한다. 클라이언트는 응답을 받으면 즉시 다음 요청을 보낸다.
 
 | | Short Polling | Long Polling |
 |---|---|---|
@@ -34,9 +34,9 @@ featured: false
 | 간격 | 정해짐 (2초, 5초) | 정해지지 않음 (서버 응답 타이밍) |
 | 최신성 | 폴링 간격만큼 지연 | 거의 실시간 |
 
-> 가장 많이 하는 오해: Long Polling은 "일정 시간마다"가 아니다. **Short는 시간 기반, Long은 응답 기반**이다. 그리고 한 번 누르는 "조회 버튼"은 polling이 아니다 — polling은 사용자 액션 없이 백그라운드에서 자동으로 도는 루프다.
+> 가장 많이 하는 오해: Long Polling은 "일정 시간마다"가 아니다. **Short는 시간 기반, Long은 응답 기반**이다. 그리고 한 번 누르는 "조회 버튼"은 polling이 아니다. polling은 사용자 액션 없이 백그라운드에서 자동으로 도는 루프다.
 
-short/long이 내부에서 어떻게 동작하는지 — 서버가 응답을 어떻게 "보류"하는지(`bus.emit`/`await`), idle timeout, short vs long 흐름 비교, Comet/hanging GET의 역사까지 — 는 개념 레퍼런스에 따로 정리했다.
+short/long이 내부에서 어떻게 동작하는지는 개념 레퍼런스에 따로 정리했다. 서버가 응답을 어떻게 "보류"하는지(`bus.emit`/`await`), idle timeout, short vs long 흐름 비교, Comet/hanging GET의 역사까지 다룬다.
 
 → [HTTP polling과 long polling(실시간 통신의 출발점)](/posts/http-polling-and-long-polling)
 
@@ -44,7 +44,7 @@ short/long이 내부에서 어떻게 동작하는지 — 서버가 응답을 어
 
 ---
 
-## 우리 프로젝트의 선택 — Cluster 설치 상태에 Short Polling
+## 우리 프로젝트의 선택: Cluster 설치 상태에 Short Polling
 
 클러스터를 새로 설치하면 노드별로 컴포넌트가 순차적으로 배포된다. 설치 진행 상태를 화면에 보여줘야 했다. Task가 어느 노드에서 어떤 상태인지 (running / preparing / failed 등) 표시한다.
 
@@ -91,7 +91,7 @@ const { data: clusterStatusData, isLoading } = useQuery({
 
 반면 알람은 **사용자가 로그인되어 있는 한 계속** 받아야 한다. polling으로 처리하면 빈 응답이 압도적으로 많고, 알람이 발생한 시점과 화면 반영 시점 사이에 polling 간격만큼 지연이 생긴다.
 
-### Short Polling의 함정 — useQuery에서 주의할 것
+### Short Polling의 함정: useQuery에서 주의할 것
 
 ```ts
 refetchInterval: 2000,
@@ -105,11 +105,11 @@ React Query는 query가 사용되는 컴포넌트가 모두 unmount되면 pollin
 
 **2. 탭 비활성 시 동작 (`refetchIntervalInBackground`)**
 
-기본값은 `false` — 탭이 백그라운드로 가면 polling이 멈춘다. 설치 상태처럼 "보고 있을 때만 최신이면 된다"는 경우엔 이게 맞다. 알람처럼 백그라운드에서도 받아야 하는 경우엔 `true`로 바꿔야 하지만, 그 시점에 이미 polling은 잘못된 선택이다.
+기본값은 `false`라서, 탭이 백그라운드로 가면 polling이 멈춘다. 설치 상태처럼 "보고 있을 때만 최신이면 된다"는 경우엔 이게 맞다. 알람처럼 백그라운드에서도 받아야 하는 경우엔 `true`로 바꿔야 하지만, 그 시점에 이미 polling은 잘못된 선택이다.
 
 **3. queryFn이 무거우면 부하가 곱해진다**
 
-이 화면은 한 사이클에 API를 2번 부른다 — 2초 × 2개 = **초당 1 API 호출**. 사용자가 100명 동시에 보면 초당 100 호출. polling 간격을 정할 때 동시 사용자 수를 고려해야 한다.
+이 화면은 한 사이클에 API를 2번 부른다. 2초마다 2번이므로 **초당 1 API 호출**이다. 사용자가 100명 동시에 보면 초당 100 호출. polling 간격을 정할 때 동시 사용자 수를 고려해야 한다.
 
 **4. 진행 상태 페이지에선 "끝나면 멈추기" 로직이 필요할 수도**
 
@@ -150,13 +150,13 @@ Long Polling은 **서버 주도**다. 서버가 변경을 알고 응답으로 �
 | Window focus | 탭에 다시 포커스 | `refetchOnWindowFocus` |
 | Reconnect | 네트워크 재연결 | `refetchOnReconnect` |
 | Interval | 정해진 시간마다 (= Short Polling) | `refetchInterval` |
-| Manual | `refetch()` / `invalidateQueries()` | — |
+| Manual | `refetch()` / `invalidateQueries()` | - |
 
-### staleTime과 gcTime — 캐시의 두 가지 시계
+### staleTime과 gcTime: 캐시의 두 가지 시계
 
 refetch가 "일어날 수 있는" 트리거는 위와 같고, "실제로 일어나는지"는 **stale 여부**가 결정한다.
 
-**`staleTime`** — 데이터를 받은 후 이 시간 동안은 fresh(신선)하다고 본다. fresh면 트리거가 와도 캐시만 반환하고 네트워크를 타지 않는다. 지나면 stale이 되고, 다음 트리거에서 refetch한다.
+**`staleTime`**: 데이터를 받은 후 이 시간 동안은 fresh(신선)하다고 본다. fresh면 트리거가 와도 캐시만 반환하고 네트워크를 타지 않는다. 지나면 stale이 되고, 다음 트리거에서 refetch한다.
 
 ```ts
 useQuery({
@@ -166,9 +166,9 @@ useQuery({
 });
 ```
 
-기본값은 `staleTime: 0` — **받자마자 stale**이다. 그래서 mount/focus마다 refetch가 일어나 "너무 자주 부른다"는 인상을 준다. 실무에서 `staleTime`을 명시적으로 잡는 게 튜닝의 90%다.
+기본값은 `staleTime: 0`으로, **받자마자 stale**이다. 그래서 mount/focus마다 refetch가 일어나 "너무 자주 부른다"는 인상을 준다. 실무에서 `staleTime`을 명시적으로 잡는 게 튜닝의 90%다.
 
-**`gcTime`** (구 `cacheTime`) — 쿼리가 더 이상 **사용되지 않을 때**(구독 컴포넌트가 모두 unmount) 캐시를 메모리에 얼마나 보관할지. 기본 5분. 이 시간 안에 같은 queryKey가 다시 구독되면 캐시에서 즉시 반환하고, 지나면 메모리에서 제거된다.
+**`gcTime`** (구 `cacheTime`): 쿼리가 더 이상 **사용되지 않을 때**(구독 컴포넌트가 모두 unmount) 캐시를 메모리에 얼마나 보관할지. 기본 5분. 이 시간 안에 같은 queryKey가 다시 구독되면 캐시에서 즉시 반환하고, 지나면 메모리에서 제거된다.
 
 ```
 0초:   마운트 → fetch → 캐시 저장 (fresh, 60초간)
@@ -242,14 +242,14 @@ SSE는 작은 무효화 신호(`{ type: 'invalidate', key: 'users' }`)만 보내
 
 기술을 먼저 정하고 시나리오에 끼워 맞추면 오버엔지니어링이 되거나, 반대로 한계에 부딪힌다. 데이터가 어떤 모양으로 흐르는지부터 보고 거기에 맞는 도구를 고르는 편이 결과적으로 더 단순한 코드를 만든다.
 
-Polling은 종종 "구식"으로 취급되지만 — 짧고 유한한 모니터링에는 여전히 가장 단순한 선택이다.
+Polling은 종종 "구식"으로 취급되지만, 짧고 유한한 모니터링에는 여전히 가장 단순한 선택이다.
 
 ---
 
 ## 참고
 
 - [HTTP polling과 long polling(실시간 통신의 출발점)](/posts/http-polling-and-long-polling): polling 동작 메커니즘 상세
-- [SSE와 Shared Worker — 실시간 통신의 두 가지 접근](/posts/sse-shared-worker)
+- [SSE와 Shared Worker: 실시간 통신의 두 가지 접근](/posts/sse-shared-worker)
 - [SSE + Shared Worker 알림 모듈을 다시 작성하며 마주친 것들](/posts/sse-shared-worker-in-practice)
 - [Next.js에서 SSE와 WebSocket은 Proxy로 처리해도 될까](/posts/nextjs-proxy-sse-websocket)
-- [TanStack Query — Refetching](https://tanstack.com/query/latest/docs/framework/react/guides/refetching)
+- [TanStack Query: Refetching](https://tanstack.com/query/latest/docs/framework/react/guides/refetching)

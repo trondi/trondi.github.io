@@ -1,5 +1,5 @@
 ---
-title: "GitLab CI/CD vs Jenkins — 실무 비교"
+title: "GitLab CI/CD vs Jenkins: 실무 비교"
 date: "2026-04-19"
 summary: "GitLab CI/CD와 Jenkins의 구조, 파이프라인 작성 방식, 운영 부담을 실제 예시로 비교하고 팀 상황에 맞는 선택 기준을 정리했다."
 category: "DevOps · Infra"
@@ -11,7 +11,7 @@ tags:
 featured: false
 ---
 
-# GitLab CI/CD vs Jenkins — 실무 비교
+# GitLab CI/CD vs Jenkins: 실무 비교
 
 ## 한 줄 요약
 

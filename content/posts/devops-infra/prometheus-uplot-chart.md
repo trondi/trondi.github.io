@@ -1,5 +1,5 @@
 ---
-title: "Prometheus 시리즈 ④ 프론트 — 데이터를 uPlot 차트로 그리기"
+title: "Prometheus 시리즈 ④ 프론트: 데이터를 uPlot 차트로 그리기"
 date: "2026-06-14"
 summary: "Prometheus 응답을 uPlot의 AlignedData로 바꾸는 변환과, 명령형 uPlot을 React에 얹는 법. 행 지향 vs 열 지향 데이터 형식 차이, 문자열·타임스탬프 함정, 인스턴스 재생성 원칙을 정리하며 시리즈를 마친다."
 category: "DevOps · Infra"
@@ -12,7 +12,7 @@ tags:
 featured: false
 ---
 
-# Prometheus 시리즈 ④ 프론트 — 데이터를 uPlot 차트로 그리기
+# Prometheus 시리즈 ④ 프론트: 데이터를 uPlot 차트로 그리기
 
 > 시리즈 순서: [개념](/posts/prometheus-metrics-basics) → [쿼리](/posts/prometheus-promql-resource-usage) → [셋업](/posts/prometheus-setup) → **프론트**
 
@@ -41,7 +41,7 @@ uPlot은 이런 시계열 대량 데이터를 캔버스에 빠르게 그리는 �
 
 문제의 핵심은 같은 "시계열"을 두고 세 진영이 서로 다른 모양을 쓴다는 데 있다.
 
-### ① Prometheus 응답 — series별 `[시각, 값]` 쌍
+### ① Prometheus 응답: series별 `[시각, 값]` 쌍
 
 3편에서 본 그 JSON이다. `result` 배열 안에 **시계열마다 객체 하나**가 들어 있고, 각 객체의 `values`는 `[타임스탬프, 값]` 쌍의 배열이다.
 
@@ -58,7 +58,7 @@ uPlot은 이런 시계열 대량 데이터를 캔버스에 빠르게 그리는 �
 
 행(row) 지향이다. "서버 하나 = 객체 하나, 그 안에 시각·값이 같이 묶임"이라고 보면 된다. 값이 문자열(`"13.9"`)이라는 점도 눈여겨두자.
 
-### ② 흔한 차트 라이브러리 — 객체 배열
+### ② 흔한 차트 라이브러리: 객체 배열
 
 Recharts, Chart.js, Nivo 같은 라이브러리는 대개 **시점마다 객체 하나**를 원한다.
 
@@ -71,7 +71,7 @@ Recharts, Chart.js, Nivo 같은 라이브러리는 대개 **시점마다 객체 
 
 역시 행 지향이지만, 묶는 기준이 다르다. Prometheus는 "서버로 묶고", 이쪽은 "시각으로 묶는다".
 
-### ③ uPlot — 열(column) 지향, x축을 모두가 공유
+### ③ uPlot: 열(column) 지향, x축을 모두가 공유
 
 uPlot은 완전히 다르다. 객체가 아니라 **배열의 배열**이고, 첫 배열을 x축으로 모든 시리즈가 공유한다.
 
@@ -91,13 +91,13 @@ uPlot은 완전히 다르다. 객체가 아니라 **배열의 배열**이고, �
 |---|---|---|---|
 | ① Prometheus | 시리즈별 | 객체 배열 + `[시각,값]` 쌍 | 시리즈마다 따로 |
 | ② Recharts 류 | 시각별 | 객체 배열 | 객체 키로 매칭 |
-| ③ uPlot | — | 배열의 배열 | **첫 배열을 전부 공유** |
+| ③ uPlot | - | 배열의 배열 | **첫 배열을 전부 공유** |
 
 결국 우리가 할 일은 **① → ③ 변환**이다.
 
 ---
 
-## 3. ① → ③ 변환 — 한 함수가 하는 일
+## 3. ① → ③ 변환: 한 함수가 하는 일
 
 변환 함수가 하는 일을 말로 풀면 세 가지다.
 
@@ -225,4 +225,4 @@ uPlot AlignedData               [x, ...ys] 열 지향으로 변환     (4편)
 
 ---
 
-[**← ③ 셋업 — Prometheus 직접 구축하기**](/posts/prometheus-setup) &nbsp;|&nbsp; **시리즈 完**
+[**← ③ 셋업(Prometheus 직접 구축하기)**](/posts/prometheus-setup) &nbsp;|&nbsp; **시리즈 完**
