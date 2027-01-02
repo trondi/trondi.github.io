@@ -6,8 +6,6 @@ Packs used (converted to GLB, animations trimmed, meshopt-compressed):
 - Ultimate Nature Pack
 - Ultimate Crops Pack
 - Ultimate Animated Animals (ShibaInu, Fox, Alpaca, Husky, Deer)
-- Buildings Pack (House.glb: "House1", converted from OBJ; roof recolored purple,
-  walls cream, widened 1.3x)
 - Farm Buildings Pack
 - Cute Fish Pack (fish, FishingRod_Lvl1, Dock_Long, Boat)
 - Stylized Nature MegaKit, Standard (free) version (MegaKit_Plants.glb — grass, clover,
@@ -38,3 +36,8 @@ version) by Kay Lousberg (www.kaylousberg.com), released under CC0 1.0 Universal
 https://kaylousberg.itch.io/kaykit-medieval-hexagon
 The two-storey house (home_B) in red, green, blue and yellow, merged into one file
 that shares their single texture, resized to 512px WebP and meshopt-compressed.
+
+House.glb (trond's house) is "Tiny Treats - Homely House" by Isa Lousberg (www.isalousberg.com),
+CC0 1.0 Universal: https://opengameart.org/content/tiny-treats-homely-house-set
+Converted from glTF to GLB, the roof colour in its texture repainted purple, scaled to 0.6,
+texture resized to 512px and converted to WebP, meshopt-compressed.

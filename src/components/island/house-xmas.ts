@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
 /**
- * 크리스마스 시즌(11월~1월 6일)의 집 장식 — 지붕 라인(앞 박공·용마루·양옆 박공·처마)·포치 처마·벽 모서리의 전구, 창문 테두리 전구,
- * 오른쪽 지붕 경사면에 걸쳐 놓은 큰 산타 양말, 포치 기둥 사이 갈란드, 현관문 리스.
- * 좌표는 집 모델(포치 달린 2층 집, House.glb) 기준이라 집 오브젝트의 자식으로 붙인다.
+ * 크리스마스 시즌(11월~1월 6일)의 집 장식 — 앞 박공·용마루·양옆 지붕선·처마·벽 모서리의 전구, 아치형 현관 테두리 전구,
+ * 굴뚝에 걸어 둔 산타 양말, 문 양쪽 랜턴의 빨간 리본, 현관문 리스.
+ * 좌표는 집 모델(보라 지붕 단층 집, House.glb — 폭 3.5, 바닥 중심이 원점) 기준이라 집 오브젝트의 자식으로 붙인다.
  * 전구는 색마다 재질을 하나씩 두고, 밤이 되면 밝아지며 번갈아 반짝인다.
  */
 
@@ -16,28 +16,16 @@ export type HouseXmas = {
 
 const BULB_COLORS = ["#ff5a4f", "#ffd54a", "#5fd17a", "#5aa8ff"];
 
-// 집 모델에서 잰 자리 (현관 포치가 +z 쪽)
-const GABLE_Z = 1.36; // 앞 박공 지붕 끝
-const GABLE_EAVE = { x: 1.3, y: 1.68 }; // 박공 양쪽 처마 끝
-const GABLE_PEAK_Y = 3.06;
-// 본채 지붕 — 용마루는 x축 방향(z -0.77), 양옆 박공 끝은 x ±1.66
-const RIDGE = { x: 1.6, y: 3.21, z: -0.77 };
-const SIDE_RAKE = { x: 1.69, top: { y: 3.16, z: -0.77 }, eave: { y: 1.66, z: 0.29 } };
-const SIDE_EAVE_X0 = 1.36; // 옆 처마가 앞 박공 벽 뒤로 숨기 시작하는 곳
-const PORCH_EAVE = { x0: -1.1, x1: 1.12, y: 0.8, z: 1.97 }; // 포치 지붕 앞 끝
-const POSTS_X = [-0.95, -0.31, 0.32, 0.96]; // 포치 앞 기둥
-const POST_Z = 1.86;
-const DOOR = { x: -0.53, y: 0.42, z: 1.2 }; // 갈란드에 가리지 않게 문 가운데쯤
-const WALL_Z = 1.22; // 앞벽(창문 앞)
-const WINDOWS = [
-  { x0: -0.74, x1: -0.4, y0: 1.21, y1: 1.61 }, // 2층 왼쪽
-  { x0: 0.39, x1: 0.74, y0: 1.21, y1: 1.61 }, // 2층 오른쪽
-  { x0: -0.18, x1: 0.17, y0: 1.96, y1: 2.37 }, // 다락
-];
-const CORNER = { x: 1.37, y0: 0.22, y1: 1.6 }; // 앞벽 양쪽 모서리
-// 본채 지붕 앞 경사면 — 용마루(z -0.77, y 3.17)에서 처마(z 0.25, y 1.69)로 내려온다. 앞 박공 오른쪽에 보이는 자리
-const ROOF_TILT = Math.atan2(1.02, 1.48); // 경사면이 앞쪽(+z)에서 뒤로 누운 각도
-const STOCKING_TOP = { x: 1.24, y: 3.02, z: -0.6 }; // 경사면 위로 살짝 띄운 양말 고리 자리
+// 집 모델에서 잰 자리 (현관이 +z 쪽)
+const GABLE = { z: 1.8, eaveX: 1.3, eaveY: 1.97, peakY: 3.3 }; // 앞 박공 지붕 끝
+const RIDGE = { x: 1.72, y: 3.4, z: 0 }; // 본채 용마루 (x축 방향)
+const RAKE = { x: 1.8, topY: 3.33, eaveY: 1.95, eaveZ: 1.3 }; // 양옆 박공의 앞쪽 경사
+const EAVE = { x0: 1.32, x1: 1.76, y: 1.9, z: 1.38 }; // 앞 박공 옆으로 보이는 본채 처마
+const CORNER = { x: 1.66, y0: 0.3, y1: 1.8, z: 1.26 }; // 앞벽 양쪽 모서리
+const ARCH = { r: 0.7, cy: 1.24, y0: 0.32, z: 1.8 }; // 아치형 현관 테두리 (반원 중심 높이 cy)
+const DOOR = { x: 0, y: 0.86, z: 1.64 }; // 리스 — 문 창문 아래
+const LANTERNS = { x: 1.14, y: 1.62, z: 1.74 }; // 문 양쪽 랜턴 위
+const CHIMNEY = { x: 1.07, y: 3.74, z: 0.47 }; // 굴뚝 앞면 꼭대기 — 양말 고리 자리
 
 export function buildHouseXmas(mat: Mat): HouseXmas {
   const g = new THREE.Group();
@@ -64,70 +52,38 @@ export function buildHouseXmas(mat: Mat): HouseXmas {
     }
   };
 
-  // 앞 박공 지붕선
-  const peak = new THREE.Vector3(0, GABLE_PEAK_Y, GABLE_Z);
-  string(new THREE.Vector3(-GABLE_EAVE.x, GABLE_EAVE.y, GABLE_Z), peak, 0.13);
-  string(peak, new THREE.Vector3(GABLE_EAVE.x, GABLE_EAVE.y, GABLE_Z), 0.13);
+  // 앞 박공 지붕선과 그 용마루
+  const peak = new THREE.Vector3(0, GABLE.peakY, GABLE.z);
+  string(new THREE.Vector3(-GABLE.eaveX, GABLE.eaveY, GABLE.z), peak, 0.13);
+  string(peak, new THREE.Vector3(GABLE.eaveX, GABLE.eaveY, GABLE.z), 0.13);
+  string(new THREE.Vector3(0, GABLE.peakY + 0.08, GABLE.z - 0.15), new THREE.Vector3(0, RIDGE.y, RIDGE.z + 0.15), 0.13);
 
-  // 본채 지붕 라인 — 용마루, 앞 박공 용마루, 양옆 박공의 앞쪽 경사와 처마
+  // 본채 지붕 라인 — 용마루, 양옆 박공의 앞쪽 경사, 앞 박공 옆으로 보이는 처마
   string(new THREE.Vector3(-RIDGE.x, RIDGE.y, RIDGE.z), new THREE.Vector3(RIDGE.x, RIDGE.y, RIDGE.z), 0.13);
-  string(new THREE.Vector3(0, GABLE_PEAK_Y + 0.09, GABLE_Z - 0.14), new THREE.Vector3(0, RIDGE.y - 0.02, RIDGE.z + 0.16), 0.13);
   for (const sx of [-1, 1]) {
-    const top = new THREE.Vector3(sx * SIDE_RAKE.x, SIDE_RAKE.top.y, SIDE_RAKE.top.z);
-    const eave = new THREE.Vector3(sx * SIDE_RAKE.x, SIDE_RAKE.eave.y, SIDE_RAKE.eave.z);
-    string(top, eave, 0.13);
-    string(eave, new THREE.Vector3(sx * SIDE_EAVE_X0, SIDE_RAKE.eave.y, SIDE_RAKE.eave.z), 0.11);
+    string(new THREE.Vector3(sx * RAKE.x, RAKE.topY, RIDGE.z), new THREE.Vector3(sx * RAKE.x, RAKE.eaveY, RAKE.eaveZ), 0.13);
+    string(new THREE.Vector3(sx * EAVE.x1, EAVE.y, EAVE.z), new THREE.Vector3(sx * EAVE.x0, EAVE.y, EAVE.z), 0.11);
+    // 앞벽 모서리를 따라 내려오는 전구
+    string(new THREE.Vector3(sx * CORNER.x, CORNER.y1, CORNER.z), new THREE.Vector3(sx * CORNER.x, CORNER.y0, CORNER.z), 0.11);
   }
 
-  // 벽 — 앞벽 양쪽 모서리를 따라 내려오는 전구, 창문마다 테두리 전구
+  // 아치형 현관 테두리 — 양쪽 기둥을 올라가 반원을 그린다
   for (const sx of [-1, 1]) {
-    string(new THREE.Vector3(sx * CORNER.x, CORNER.y1, WALL_Z - 0.04), new THREE.Vector3(sx * CORNER.x, CORNER.y0, WALL_Z - 0.04), 0.11);
+    string(new THREE.Vector3(sx * ARCH.r, ARCH.y0, ARCH.z), new THREE.Vector3(sx * ARCH.r, ARCH.cy, ARCH.z), 0.11);
   }
-  for (const w of WINDOWS) {
-    const m = 0.05;
-    const c = [
-      new THREE.Vector3(w.x0 - m, w.y1 + m, WALL_Z),
-      new THREE.Vector3(w.x1 + m, w.y1 + m, WALL_Z),
-      new THREE.Vector3(w.x1 + m, w.y0 - m, WALL_Z),
-      new THREE.Vector3(w.x0 - m, w.y0 - m, WALL_Z),
-    ];
-    // 모서리 전구가 겹치지 않게 각 변의 끝점은 빼고 늘어놓는다
-    c.forEach((a, i) => {
-      const b = c[(i + 1) % 4];
-      const n = Math.max(1, Math.round(a.distanceTo(b) / 0.09));
-      for (let j = 0; j < n; j++) {
-        const p = a.clone().lerp(b, j / n);
-        bulb(p.x, p.y, p.z);
-      }
-    });
+  const arcN = Math.round((Math.PI * ARCH.r) / 0.11);
+  for (let i = 1; i < arcN; i++) {
+    const a = Math.PI * (i / arcN);
+    bulb(Math.cos(a) * ARCH.r, ARCH.cy + Math.sin(a) * ARCH.r, ARCH.z);
   }
 
-  // 포치 처마 — 짧게 늘어진 고리 모양
-  string(
-    new THREE.Vector3(PORCH_EAVE.x0, PORCH_EAVE.y, PORCH_EAVE.z),
-    new THREE.Vector3(PORCH_EAVE.x1, PORCH_EAVE.y, PORCH_EAVE.z),
-    0.1,
-    0.05,
-    2,
-  );
-
-  // 포치 기둥 사이 갈란드 + 기둥마다 빨간 리본
-  const green = mat("#2f6b3a");
+  // 문 양쪽 랜턴에 빨간 리본
   const red = mat("#d33a35");
-  for (let i = 0; i < POSTS_X.length - 1; i++) {
-    const a = new THREE.Vector3(POSTS_X[i], 0.74, POST_Z);
-    const b = new THREE.Vector3(POSTS_X[i + 1], 0.74, POST_Z);
-    const mid = a.clone().lerp(b, 0.5);
-    mid.y -= 0.16;
-    mid.z += 0.04;
-    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.034, 5), green));
-  }
-  const bowGeo = new THREE.IcosahedronGeometry(0.045, 0);
-  for (const x of POSTS_X) {
+  const bowGeo = new THREE.IcosahedronGeometry(0.05, 0);
+  for (const sx of [-1, 1]) {
     for (const s of [-1, 1]) {
       const loop = new THREE.Mesh(bowGeo, red);
-      loop.position.set(x + s * 0.045, 0.76, POST_Z + 0.04);
+      loop.position.set(sx * LANTERNS.x + s * 0.05, LANTERNS.y, LANTERNS.z);
       loop.scale.set(1, 0.7, 0.5);
       g.add(loop);
     }
@@ -136,13 +92,14 @@ export function buildHouseXmas(mat: Mat): HouseXmas {
   // 현관문 리스
   const wreath = buildWreath(mat);
   wreath.position.set(DOOR.x, DOOR.y, DOOR.z);
+  wreath.scale.setScalar(1.3);
   g.add(wreath);
 
-  // 산타 양말 — 오른쪽 지붕 경사면에 크게 걸쳐 둔다 (발끝은 오른쪽)
+  // 산타 양말 — 굴뚝 앞면에 걸어 둔다 (발끝은 오른쪽)
   const stocking = buildStocking(mat);
-  stocking.position.set(STOCKING_TOP.x, STOCKING_TOP.y, STOCKING_TOP.z);
-  stocking.rotation.set(-ROOF_TILT, 0, 0.12, "XYZ");
-  stocking.scale.setScalar(1.4);
+  stocking.position.set(CHIMNEY.x, CHIMNEY.y, CHIMNEY.z);
+  stocking.rotation.z = 0.08;
+  stocking.scale.setScalar(1.2);
   g.add(stocking);
 
   return {
