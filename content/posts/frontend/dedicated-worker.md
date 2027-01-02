@@ -242,13 +242,21 @@ const worker = new Worker(
   { type: "module" }
 );
 
+const pending = new Map(); // id → { res, rej }
+
 worker.onmessage = (e) => {
-  const { id, result } = e.data;
-  resolve(id, result);
+  const { id, result, error } = e.data;
+  const job = pending.get(id);
+  pending.delete(id);
+
+  if (error) job.rej(new Error(error));
+  else job.res(result);
 };
 
+// 워커 파일을 못 불러오는 등 워커 자체가 죽은 경우
 worker.onerror = (e) => {
-  console.error("worker error:", e.message);
+  for (const job of pending.values()) job.rej(new Error(e.message));
+  pending.clear();
 };
 
 function hashAsync(buffer) {
@@ -264,14 +272,19 @@ function hashAsync(buffer) {
 // hash.worker.js
 self.onmessage = async (e) => {
   const { id, buffer } = e.data;
-  const hash = await crypto.subtle.digest("SHA-256", buffer);
-  self.postMessage({ id, result: hash }, [hash]); // 결과도 transfer
+  try {
+    const hash = await crypto.subtle.digest("SHA-256", buffer);
+    self.postMessage({ id, result: hash }, [hash]); // 결과도 transfer
+  } catch (err) {
+    self.postMessage({ id, error: err.message });
+  }
 };
 ```
 
 특징:
 
-- `id`로 요청과 응답을 매칭 (여러 요청이 동시에 진행될 수 있음)
+- `id`로 요청과 응답을 매칭 (여러 요청이 동시에 진행될 수 있음). 기다리는 Promise는 `pending`에 보관
+- 워커 안의 비동기 에러는 `onerror`로 오지 않으므로 `try/catch`로 잡아 메시지로 돌려줌
 - 큰 `ArrayBuffer`는 transfer로 넘김
 - 결과 `ArrayBuffer`도 transfer로 돌려받음
 
