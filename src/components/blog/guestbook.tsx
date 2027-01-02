@@ -130,7 +130,7 @@ export function Guestbook() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="비밀번호 (선택 — 삭제 시 필요)"
+            placeholder="비밀번호 (선택, 삭제 시 필요)"
             maxLength={50}
             autoComplete="off"
             className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-[hsl(var(--ring))] focus:outline-none"

@@ -219,7 +219,7 @@ export function Reactions({ slug }: ReactionsProps) {
                   type="text"
                   inputMode="text"
                   enterKeyHint="done"
-                  placeholder="직접 입력 — 이모지 🙂 키보드 사용"
+                  placeholder="직접 입력 (이모지 🙂 키보드 사용)"
                   value={customEmoji}
                   onChange={(e) => handleCustomInput(e.target.value)}
                   onKeyDown={(e) => {
