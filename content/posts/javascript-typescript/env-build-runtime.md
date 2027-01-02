@@ -39,7 +39,7 @@ SECRET_KEY=local_dev_secret_key
 
 ---
 
-## NEXT_PUBLIC_ — 클라이언트 노출 여부
+## NEXT_PUBLIC_: 클라이언트 노출 여부
 
 환경변수는 기본적으로 **서버에서만** 접근 가능하다. 클라이언트(브라우저)에서도 사용하려면 `NEXT_PUBLIC_` 접두사가 필요하다.
 
@@ -64,7 +64,7 @@ console.log(process.env.DATABASE_URL);       // undefined ❌
 console.log(process.env.NEXT_PUBLIC_API_URL); // "https://api.example.com" ✅
 ```
 
-> **주의**: `NEXT_PUBLIC_` 변수는 빌드 시 값이 번들에 **하드코딩**된다. 민감한 정보를 절대 넣으면 안 된다.
+> **주의**: `NEXT_PUBLIC_` 변수는 빌드 시 값이 번들에 하드코딩된다. 민감한 정보를 절대 넣으면 안 된다.
 
 ---
 
@@ -92,8 +92,8 @@ const url = "https://api.example.com"; // 하드코딩됨
 
 서버가 실제로 실행될 때 읽힌다.
 
-- **`NEXT_PUBLIC_` 접두사 없는 서버 환경변수**: `process.env`로 언제든 접근 가능
-- **`next start` 또는 배포 환경의 환경변수**
+- **`NEXT_PUBLIC_` 접두사 없는 서버 환경변수**: `process.env`로 언제든 접근할 수 있다.
+- **`next start` 또는 배포 환경의 환경변수**도 런타임에 읽힌다.
 
 ```tsx
 // 서버 컴포넌트 / API Route — 런타임에 읽힘
@@ -107,7 +107,7 @@ export async function GET() {
 
 ## 실제 문제 사례
 
-### 문제 1 — NEXT_PUBLIC 변수가 배포 후에도 이전 값
+### 문제 1: NEXT_PUBLIC 변수가 배포 후에도 이전 값
 
 ```
 빌드 시: NEXT_PUBLIC_API_URL=https://staging.api.com
@@ -115,9 +115,9 @@ export async function GET() {
 → 재빌드 없이는 여전히 staging URL 사용
 ```
 
-**해결**: `NEXT_PUBLIC_` 변수 변경 시 반드시 재빌드.
+**해결**: `NEXT_PUBLIC_` 변수를 바꿨다면 반드시 재빌드한다.
 
-### 문제 2 — 서버 전용 변수를 클라이언트에서 사용
+### 문제 2: 서버 전용 변수를 클라이언트에서 사용
 
 ```tsx
 'use client';
@@ -125,7 +125,7 @@ const apiKey = process.env.SECRET_KEY; // undefined
 fetch(`/api/data?key=${apiKey}`); // 의도치 않은 동작
 ```
 
-**해결**: 클라이언트에서 직접 비밀 키를 사용하지 말고, 서버 API Route를 경유하게 설계.
+**해결**: 클라이언트에서 직접 비밀 키를 사용하지 말고, 서버 API Route를 경유하게 설계한다.
 
 ---
 
@@ -184,4 +184,4 @@ const { serverRuntimeConfig, publicRuntimeConfig } = getConfig();
 | `serverRuntimeConfig` | 서버만 | 런타임 |
 | `publicRuntimeConfig` | 서버 + 클라이언트 | 런타임 |
 
-핵심은 **"클라이언트에 보이면 안 되는 값은 절대 `NEXT_PUBLIC_` 붙이지 말 것"**, 그리고 **"`NEXT_PUBLIC_` 값은 빌드 후 변경 불가"** 두 가지다.
+핵심은 두 가지다. 클라이언트에 보이면 안 되는 값에는 **절대 `NEXT_PUBLIC_`을 붙이지 않는다**. 그리고 `NEXT_PUBLIC_` 값은 빌드 후에 바꿀 수 없다.

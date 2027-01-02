@@ -1,5 +1,5 @@
 ---
-title: "npm vs Yarn vs pnpm — 설치 구조와 선택 기준"
+title: "npm vs Yarn vs pnpm: 설치 구조와 선택 기준"
 date: "2026-05-02"
 summary: "npm, Yarn, pnpm을 node_modules, Plug'n'Play, content-addressable store, lockfile, workspace, CI 기준으로 비교하고 어떤 상황에서 무엇을 선택할지 정리했다."
 category: "JavaScript / TypeScript"
@@ -12,13 +12,13 @@ tags:
 featured: false
 ---
 
-# npm vs Yarn vs pnpm — 설치 구조와 선택 기준
+# npm vs Yarn vs pnpm: 설치 구조와 선택 기준
 
 JavaScript 패키지 매니저를 비교할 때 `npm`, `Yarn`, `pnpm`을 단순히 “설치 명령어가 다른 도구” 정도로 보면 핵심을 놓치기 쉽다. 세 도구는 모두 `package.json`을 읽고 npm registry에서 패키지를 받아오지만, 설치 결과를 디스크에 배치하는 방식이 다르다.
 
 설치 구조가 다르면 속도, 디스크 사용량, 모노레포 운영, ghost dependency 검출, CI 캐시 전략이 모두 달라진다.
 
-이 글은 세 패키지 매니저를 설치 구조 중심으로 비교한다. npm과 Yarn만 비교한 내용은 [npm vs Yarn — 패키지 매니저 선택 기준 정리](/posts/npm-vs-yarn)에 따로 정리했다.
+이 글은 세 패키지 매니저를 설치 구조 중심으로 비교한다. npm과 Yarn만 비교한 내용은 [npm vs Yarn: 패키지 매니저 선택 기준 정리](/posts/npm-vs-yarn)에 따로 정리했다.
 
 ---
 
@@ -26,7 +26,7 @@ JavaScript 패키지 매니저를 비교할 때 `npm`, `Yarn`, `pnpm`을 단순�
 
 특별한 요구가 없다면 npm은 여전히 가장 무난한 기본값이다. Node.js와 함께 설치되고, 대부분의 도구가 전제하는 `node_modules` 구조를 그대로 사용한다.
 
-모노레포와 디스크 효율, 빠른 설치, 엄격한 의존성 구조가 중요하다면 pnpm이 강한 선택지다. npm과 비슷하게 `node_modules`를 제공하지만 내부는 content-addressable store와 link 구조로 동작한다.
+모노레포와 디스크 효율, 빠른 설치, 엄격한 의존성 구조가 중요하다면 pnpm이 강한 선택지다. npm과 비슷하게 `node_modules`를 제공하지만, 내부는 content-addressable store와 link 구조로 동작한다.
 
 Yarn은 선택지가 가장 넓다. Yarn Classic은 전통적인 `node_modules` 기반이고, Modern Yarn은 PnP, plugins, constraints, zero-install 같은 기능을 제공한다. 강력하지만 팀이 설정과 호환성 비용을 이해해야 한다.
 
@@ -172,7 +172,7 @@ project
 └─ node_modules
 ```
 
-하지만 내부 구조는 다르다. pnpm은 패키지를 프로젝트마다 복사하지 않고, 전역 content-addressable store에 저장한 뒤 프로젝트의 `node_modules`에는 hard link와 symbolic link로 연결한다.
+하지만 내부 구조는 다르다. pnpm은 패키지를 프로젝트마다 복사하지 않고, 전역 content-addressable store에 저장한다. 프로젝트의 `node_modules`에는 hard link와 symbolic link로 연결한다.
 
 ```text
 global pnpm store
@@ -343,7 +343,7 @@ import debounce from "lodash/debounce";
 | Yarn PnP | 강함. 선언되지 않은 의존성 접근 차단 |
 | pnpm | npm보다 강함. symlink 구조로 접근 가능 범위를 제한 |
 
-이 관점에서는 Yarn PnP가 가장 엄격하다. pnpm도 npm의 flat hoisting보다 안전한 구조를 제공한다. npm은 호환성과 단순성은 좋지만 의존성 선언 오류를 늦게 발견할 수 있다.
+이 관점에서는 Yarn PnP가 가장 엄격하다. pnpm도 npm의 flat hoisting보다 안전한 구조를 제공한다. npm은 호환성과 단순성이 좋지만 의존성 선언 오류를 늦게 발견할 수 있다.
 
 ---
 

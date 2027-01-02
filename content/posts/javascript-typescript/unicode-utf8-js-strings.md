@@ -1,7 +1,7 @@
 ---
-title: "유니코드, UTF-8, 그리고 JavaScript 문자열 — 이모지 length가 2인 이유"
+title: "유니코드, UTF-8, 그리고 JavaScript 문자열: 이모지 length가 2인 이유"
 date: "2026-06-05"
-summary: "atob이 한글을 깨뜨린 근본 원인을 따라간다. 문자에 번호를 매기는 유니코드, 번호를 바이트로 바꾸는 UTF-8, 내부적으로 UTF-16인 JavaScript 문자열의 관계와 거기서 생기는 length·slice 함정을 정리했다."
+summary: "atob이 한글을 깨뜨린 근본 원인을 따라간다. 문자에 번호를 매기는 유니코드, 번호를 바이트로 바꾸는 UTF-8, 내부적으로 UTF-16인 JavaScript 문자열의 관계와 거기서 생기는 length와 slice 함정을 정리했다."
 category: "JavaScript / TypeScript"
 tags:
   - JavaScript
@@ -16,7 +16,7 @@ featured: false
 
 [브라우저에서 비밀값을 디코딩한다는 것](/posts/browser-secret-decoding)에서 `atob`이 한글과 이모지를 깨뜨린다는 걸 봤다. 그 근본 원인은 "글자가 컴퓨터에서 어떻게 표현되는가"에 있다. 그리고 같은 뿌리에서 `"👍".length`가 `1`이 아니라 `2`로 나오는 그 유명한 함정도 자란다.
 
-이 문제를 깔끔하게 풀려면 **세 층**을 분리해야 한다. 문자에 번호를 매기는 **유니코드**, 그 번호를 바이트로 바꾸는 **UTF-8**, 그리고 그 문자를 메모리에 담는 **JavaScript의 UTF-16**이다.
+이 문제를 깔끔하게 풀려면 **세 층**을 분리해야 한다. 문자에 번호를 매기는 유니코드, 그 번호를 바이트로 바꾸는 UTF-8, 그리고 그 문자를 메모리에 담는 JavaScript의 UTF-16이다.
 
 ```text
 글자 '가'
@@ -29,7 +29,7 @@ featured: false
 
 ---
 
-## ① 유니코드 — 모든 문자에 번호를
+## ① 유니코드: 모든 문자에 번호를
 
 유니코드는 세상의 모든 문자에 고유 번호를 부여한 표준이다. 이 번호를 **코드포인트(code point)**라 하고 `U+` 접두사로 쓴다.
 
@@ -39,13 +39,13 @@ featured: false
 '👍' → U+1F44D
 ```
 
-코드포인트의 범위는 U+0000 ~ U+10FFFF다. 이 중 U+0000 ~ U+FFFF를 **기본 다국어 평면(BMP)**이라 부르고, 한글·한자·대부분의 문자가 여기 있다. 이모지처럼 그 너머(U+10000 이상)에 있는 문자를 **보충 문자(supplementary)**라고 한다. 이 구분이 뒤에서 함정의 씨앗이 된다.
+코드포인트의 범위는 U+0000 ~ U+10FFFF다. 이 중 U+0000 ~ U+FFFF를 **기본 다국어 평면(BMP)**이라 부르고, 한글, 한자를 비롯한 대부분의 문자가 여기 있다. 이모지처럼 그 너머(U+10000 이상)에 있는 문자를 보충 문자(supplementary)라고 한다. 이 구분이 뒤에서 함정의 씨앗이 된다.
 
-유니코드는 어디까지나 "문자 ↔ 번호" 대응표일 뿐, 그 번호를 바이트로 어떻게 저장할지는 정하지 않는다. 그건 인코딩의 몫이다.
+유니코드는 어디까지나 문자와 번호를 잇는 대응표일 뿐이다. 그 번호를 바이트로 어떻게 저장할지는 정하지 않는다. 그건 인코딩의 몫이다.
 
 ---
 
-## ② UTF-8 — 번호를 바이트로 (가변 길이)
+## ② UTF-8: 번호를 바이트로 (가변 길이)
 
 UTF-8은 코드포인트를 바이트로 바꾸는 가장 널리 쓰이는 인코딩이다. 핵심은 **문자마다 바이트 수가 다른 가변 길이**라는 점이다.
 
@@ -71,7 +71,7 @@ new TextDecoder('utf-8').decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0))
 
 ---
 
-## ③ JavaScript 문자열은 UTF-16이다 — 함정의 시작
+## ③ JavaScript 문자열은 UTF-16이다: 함정의 시작
 
 JavaScript는 문자열을 내부적으로 **UTF-16**으로 다룬다. 단위는 16비트짜리 **코드유닛(code unit)**이다.
 
@@ -124,14 +124,14 @@ JavaScript는 문자열을 내부적으로 **UTF-16**으로 다룬다. 단위는
 
 ### 2. 결합 문자와 grapheme
 
-사람이 "한 글자"로 인식하는 단위(grapheme)는 코드포인트 하나가 아닐 수 있다. 가족 이모지처럼 여러 코드포인트가 ZWJ로 결합된 경우, `[...str].length`로도 여러 개로 센다. 진짜 "보이는 글자" 단위가 필요하면 `Intl.Segmenter`를 쓴다.
+사람이 "한 글자"로 인식하는 단위(grapheme)는 코드포인트 하나가 아닐 수 있다. 가족 이모지처럼 여러 코드포인트가 ZWJ로 결합된 경우, `[...str].length`도 여러 개로 센다. 진짜 "보이는 글자" 단위가 필요하면 `Intl.Segmenter`를 쓴다.
 
 ```js
 const seg = new Intl.Segmenter("ko", { granularity: "grapheme" });
 [...seg.segment("👨‍👩‍👧")].length   // 1 (보이는 글자 기준)
 ```
 
-### 3. normalize — 같아 보이지만 다른 문자열
+### 3. normalize: 같아 보이지만 다른 문자열
 
 `é`는 단일 코드포인트(U+00E9)로도, `e` + 결합 악센트(U+0301)로도 표현된다. 보기엔 같아도 `===`는 false다. 비교 전에 `normalize()`로 정규화해야 한다.
 
@@ -147,7 +147,7 @@ const seg = new Intl.Segmenter("ko", { granularity: "grapheme" });
 - **세 층을 분리하라.** 유니코드(문자↔코드포인트), UTF-8(코드포인트↔바이트), JS 내부의 UTF-16(코드포인트↔코드유닛)은 서로 다른 일을 한다.
 - UTF-8은 가변 길이(ASCII 1, 한글 3, 이모지 4바이트)다. `atob`이 멀티바이트를 깨는 건 결과를 Latin-1(바이트당 한 글자)로 보기 때문이고, `TextDecoder`가 정답이다.
 - JS 문자열은 UTF-16이라 `length`는 **코드유닛 수**다. 이모지는 서로게이트 페어라 `length === 2`다.
-- `charCodeAt`(코드유닛) vs `codePointAt`(코드포인트), `length` vs `[...str].length`(코드포인트), 그리고 보이는 글자 단위는 `Intl.Segmenter`.
+- `charCodeAt`(코드유닛)과 `codePointAt`(코드포인트), `length`와 `[...str].length`(코드포인트)를 구분하고, 보이는 글자 단위는 `Intl.Segmenter`로 센다.
 - 보기엔 같은 문자열도 정규화(`normalize`)가 다르면 `===`로 다르다.
 
 "글자"는 사람에겐 하나지만 컴퓨터에겐 번호이자 바이트이자 코드유닛이다. 이 셋이 다른 층이라는 걸 알면, 인코딩이 깨지는 거의 모든 상황이 같은 그림으로 설명된다.
@@ -156,7 +156,7 @@ const seg = new Intl.Segmenter("ko", { granularity: "grapheme" });
 
 ## 참고 문서
 
-- [MDN — UTF-8](https://developer.mozilla.org/en-US/docs/Glossary/UTF-8)
-- [MDN — String.prototype.codePointAt()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/codePointAt)
-- [MDN — Intl.Segmenter](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter)
+- [MDN: UTF-8](https://developer.mozilla.org/en-US/docs/Glossary/UTF-8)
+- [MDN: String.prototype.codePointAt()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/codePointAt)
+- [MDN: Intl.Segmenter](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter)
 - [The Absolute Minimum Every Software Developer Must Know About Unicode (Joel Spolsky)](https://www.joelonsoftware.com/2003/10/08/the-absolute-minimum-every-software-developer-absolutely-positively-must-know-about-unicode-and-character-sets-no-excuses/)

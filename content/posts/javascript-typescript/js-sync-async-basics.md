@@ -1,5 +1,5 @@
 ---
-title: "JavaScript 동기와 비동기 — 이벤트 루프부터 async/await까지"
+title: "JavaScript 동기와 비동기: 이벤트 루프부터 async/await까지"
 date: "2026-05-16"
 summary: "JavaScript의 동기/비동기 모델을 콜 스택, 이벤트 루프, 태스크 큐 관점에서 정리하고 콜백, Promise, async/await의 차이와 실무에서 자주 만나는 함정을 함께 다룬다."
 category: "JavaScript / TypeScript"
@@ -12,7 +12,7 @@ tags:
 featured: false
 ---
 
-# JavaScript 동기와 비동기 — 이벤트 루프부터 async/await까지
+# JavaScript 동기와 비동기: 이벤트 루프부터 async/await까지
 
 JavaScript를 어느 정도 쓰다 보면 `then`, `await`, `setTimeout`, `useEffect` 같은 비동기 코드를 자주 만나게 된다. 동작은 익숙하지만 “왜 이렇게 돌아가는지”는 의외로 흐릿한 경우가 많다. 콜 스택이 비어 있는데도 콜백이 실행되고, `await`은 코드를 멈추는 것처럼 보이지만 사실은 멈추지 않는다.
 
@@ -24,8 +24,8 @@ JavaScript를 어느 정도 쓰다 보면 `then`, `await`, `setTimeout`, `useEff
 
 가장 기본적인 정의부터 정리한다.
 
-- 동기(synchronous): 코드가 위에서 아래로, 한 줄이 끝나기 전에는 다음 줄로 가지 않는 실행 모델.
-- 비동기(asynchronous): 어떤 작업의 완료를 기다리지 않고 다음 줄을 먼저 실행하고, 작업이 끝나면 그 결과를 별도의 방식으로 처리하는 모델.
+- 동기(synchronous): 코드가 위에서 아래로, 한 줄이 끝나기 전에는 다음 줄로 가지 않는 실행 모델이다.
+- 비동기(asynchronous): 어떤 작업의 완료를 기다리지 않고 다음 줄을 먼저 실행하고, 작업이 끝나면 그 결과를 별도의 방식으로 처리하는 모델이다.
 
 동기 코드는 직관적이다.
 
@@ -77,7 +77,7 @@ JavaScript Engine            Host Environment (브라우저 / Node.js)
 
 JavaScript 엔진은 콜 스택만 관리한다. `setTimeout`이나 `fetch` 같은 비동기 함수는 엔진이 직접 수행하지 않고, **브라우저나 Node.js 같은 호스트 환경의 API에 “이 작업 좀 해달라”고 위임**한다.
 
-MDN의 동시성 모델 설명도 비슷한 그림을 사용한다. JavaScript 런타임은 한 번에 하나의 메시지를 처리하고, 새 메시지는 큐에 쌓이며, 콜 스택이 비면 이벤트 루프가 큐에서 다음 메시지를 꺼낸다. 참고: [MDN — Concurrency model and event loop](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop)
+MDN의 동시성 모델 설명도 비슷한 그림을 사용한다. JavaScript 런타임은 한 번에 하나의 메시지를 처리하고, 새 메시지는 큐에 쌓인다. 콜 스택이 비면 이벤트 루프가 큐에서 다음 메시지를 꺼낸다. 참고: [MDN: Concurrency model and event loop](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop)
 
 즉 JavaScript 자체는 싱글 스레드지만, **시간이 오래 걸리는 일은 환경이 대신 처리하고, 결과만 큐에 넣어준다**. 이 구조 덕분에 싱글 스레드 언어가 멀티태스킹처럼 보이게 동작한다.
 
@@ -121,8 +121,8 @@ console.log("end");
 
 큐는 하나가 아니다. 비동기 콜백은 종류에 따라 들어가는 큐가 다르다. 두 종류만 알면 대부분 설명이 된다.
 
-- 태스크 큐(Task Queue, Macrotask Queue): `setTimeout`, `setInterval`, I/O, UI 이벤트 콜백이 들어가는 큐.
-- 마이크로태스크 큐(Microtask Queue): Promise의 `then`/`catch`/`finally`, `queueMicrotask`, `MutationObserver` 콜백이 들어가는 큐.
+- 태스크 큐(Task Queue, Macrotask Queue): `setTimeout`, `setInterval`, I/O, UI 이벤트 콜백이 들어가는 큐다.
+- 마이크로태스크 큐(Microtask Queue): Promise의 `then`/`catch`/`finally`, `queueMicrotask`, `MutationObserver` 콜백이 들어가는 큐다.
 
 이벤트 루프는 한 번에 하나의 매크로태스크를 꺼내 실행하고, **그 매크로태스크가 끝난 직후 마이크로태스크 큐를 모두 비울 때까지 처리**한다. 그 다음에야 다음 매크로태스크를 꺼낸다.
 
@@ -150,7 +150,7 @@ setTimeout
 
 `setTimeout`의 지연이 `0`이라도, 같은 시점에 등록된 Promise then 콜백이 먼저 실행된다. 마이크로태스크가 매크로태스크보다 우선이기 때문이다.
 
-HTML 명세도 이벤트 루프가 매크로태스크 1개 → 마이크로태스크 모두 → 렌더링 후보 단계를 반복한다고 설명한다. 참고: [HTML spec — Event loops](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
+HTML 명세도 이벤트 루프가 매크로태스크 1개, 이어서 마이크로태스크 모두, 그다음 렌더링 후보 단계를 반복한다고 설명한다. 참고: [HTML spec: Event loops](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
 
 이 규칙은 실무에서도 자주 부딪힌다. 예를 들어 `then` 안에서 다시 `then`을 거는 코드는 마이크로태스크 큐 안에서 계속 처리되기 때문에, 그 사이에 다른 타이머나 UI 콜백이 끼어들지 않는다. 반대로 마이크로태스크가 너무 길어지면 매크로태스크가 영원히 처리되지 못하는 “마이크로태스크 폭주” 상황이 생길 수 있다.
 
@@ -229,7 +229,7 @@ Promise는 세 가지 상태를 가진다.
 
 한 번 fulfilled 또는 rejected가 되면 다시 바뀌지 않는다. 이를 “settled” 상태라고 부른다.
 
-MDN은 Promise를 비동기 작업의 최종 결과(성공 또는 실패)와 그 결과 값을 표현하는 객체로 설명한다. 참고: [MDN — Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise)
+MDN은 Promise를 비동기 작업의 최종 결과(성공 또는 실패)와 그 결과 값을 표현하는 객체로 설명한다. 참고: [MDN: Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise)
 
 ### 체이닝
 
@@ -465,7 +465,7 @@ UI 이벤트 핸들러에서 “이 함수가 끝날 때까지 다른 동작을 
 
 ## setTimeout과 setInterval의 정확한 이해
 
-`setTimeout(fn, 1000)`은 “1초 뒤에 실행”이 아니라 “**최소 1초 뒤에 콜백을 큐에 넣는다**”에 가깝다. 실제 실행은 큐에서 꺼낼 차례가 와야 한다. 콜 스택이 길게 점유돼 있으면 그만큼 더 늦게 실행된다.
+`setTimeout(fn, 1000)`은 “1초 뒤에 실행”이 아니라 “**최소 1초 뒤에 콜백을 큐에 넣는다**”에 가깝다. 실제 실행은 큐에서 꺼낼 차례가 와야 이루어진다. 콜 스택이 길게 점유돼 있으면 그만큼 더 늦게 실행된다.
 
 또한 HTML 명세상 중첩된 타이머는 일정 횟수 이후 최소 지연(약 4ms)이 강제된다. 그래서 `setTimeout(fn, 0)`은 정확히 “0ms 뒤”가 아니라 “지금 동기 코드와 마이크로태스크가 다 끝난 뒤, 그러나 다른 매크로태스크보다는 나중에”라고 이해하는 편이 맞다.
 
@@ -488,7 +488,7 @@ const users = await res.json();
 - `fetch`는 네트워크 실패(연결 자체 불가)에만 reject한다. 4xx, 5xx 같은 HTTP 에러는 reject가 아니라 `res.ok === false`로 표현된다.
 - `res.json()`도 비동기다. 응답 본문 파싱을 별도 단계로 보기 때문이다.
 
-MDN의 fetch 문서도 “네트워크 에러일 때만 reject”라고 명시한다. 참고: [MDN — Using Fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+MDN의 fetch 문서도 “네트워크 에러일 때만 reject”라고 명시한다. 참고: [MDN: Using Fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
 
 비슷한 맥락에서 `AbortController`는 fetch뿐 아니라 다양한 Web API에서 작업을 취소하는 표준 패턴이 됐다. 비동기 작업은 시작만큼 “취소”도 중요하다.
 
@@ -519,7 +519,7 @@ process.nextTick(() => console.log("nextTick"));
 
 웬만한 애플리케이션 코드에서 `process.nextTick`을 쓸 일은 거의 없지만, 라이브러리에서 비동기 보장을 “바로 다음 틱에 실행”으로 맞출 때 사용된다.
 
-Node.js 공식 가이드도 이벤트 루프 단계를 그림과 함께 설명한다. 참고: [Node.js — The Node.js Event Loop](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick)
+Node.js 공식 가이드도 이벤트 루프 단계를 그림과 함께 설명한다. 참고: [Node.js: The Node.js Event Loop](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick)
 
 ---
 
@@ -527,22 +527,22 @@ Node.js 공식 가이드도 이벤트 루프 단계를 그림과 함께 설명�
 
 JavaScript의 비동기는 결국 다음 요약으로 압축할 수 있다.
 
-- JS 엔진은 싱글 스레드, 한 시점에 하나의 콜 스택만 가진다.
+- JS 엔진은 싱글 스레드이고, 한 시점에 하나의 콜 스택만 가진다.
 - 시간이 오래 걸리는 작업은 호스트 환경(브라우저/Node.js)이 대신 처리하고, 결과는 큐로 전달된다.
-- 이벤트 루프는 콜 스택이 빈 다음 큐에서 콜백을 꺼낸다. 한 번에 매크로태스크 1개 → 마이크로태스크 모두 → 렌더링 순서로 돈다.
-- 콜백 → Promise → async/await으로 오면서 같은 모델 위에 더 읽기 좋은 문법이 추가됐다.
+- 이벤트 루프는 콜 스택이 빈 다음 큐에서 콜백을 꺼낸다. 한 번에 매크로태스크 1개, 마이크로태스크 모두, 렌더링 순서로 돈다.
+- 콜백에서 Promise를 거쳐 async/await으로 오면서 같은 모델 위에 더 읽기 좋은 문법이 추가됐다.
 - `async/await`은 Promise를 더 보기 좋게 만든 문법이고, 실제 동시성 모델 자체는 바뀌지 않았다.
 - 실무에서 만나는 함정은 대부분 “직렬 await”, “await 누락”, “unhandled rejection”, “race condition” 같은 패턴이다.
 
-이 모델이 머릿속에 있어야 React의 `useEffect`, Suspense, Server Components, Next.js의 fetch 캐시 같은 개념이 자연스럽게 이어진다. 그 부분은 다음 글에서 다룬다. → [React와 Next.js에서의 동기와 비동기](/posts/react-nextjs-async-patterns)
+이 모델이 머릿속에 있어야 React의 `useEffect`, Suspense, Server Components, Next.js의 fetch 캐시 같은 개념이 자연스럽게 이어진다. 그 부분은 다음 글 [React와 Next.js에서의 동기와 비동기](/posts/react-nextjs-async-patterns)에서 다룬다.
 
 ---
 
 ## 참고 문서
 
-- [MDN — Concurrency model and event loop](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop)
-- [MDN — Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise)
-- [MDN — async function](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function)
-- [MDN — Using Fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
-- [HTML spec — Event loops](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
-- [Node.js — The Node.js Event Loop](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick)
+- [MDN: Concurrency model and event loop](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Event_loop)
+- [MDN: Promise](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise)
+- [MDN: async function](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function)
+- [MDN: Using Fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [HTML spec: Event loops](https://html.spec.whatwg.org/multipage/webappapis.html#event-loops)
+- [Node.js: The Node.js Event Loop](https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick)
