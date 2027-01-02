@@ -32,7 +32,7 @@ export function TreeToGraphDiagram() {
     <div className="my-2 overflow-hidden rounded-2xl border border-border bg-secondary/20">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <p className="text-sm font-medium">
-          {normalized ? "정규화 후 — 작성자는 한 곳에만" : "받은 그대로 — 작성자가 글마다 복사된다"}
+          {normalized ? "정규화 후: 작성자는 한 곳에만" : "받은 그대로: 작성자가 글마다 복사된다"}
         </p>
         <button
           type="button"

@@ -182,7 +182,7 @@ export function JenkinsPipelineDiagram() {
           style={{ borderColor: selected.color + "30", backgroundColor: selected.color + "08" }}
         >
           <p className="mb-2 text-xs font-bold uppercase tracking-widest" style={{ color: selected.color }}>
-            {selected.icon} {selected.label} — Steps
+            {selected.icon} {selected.label}: Steps
           </p>
           <div className="space-y-1">
             {selected.steps.map((step) => (

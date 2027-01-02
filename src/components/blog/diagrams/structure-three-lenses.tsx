@@ -123,9 +123,9 @@ export function StructureThreeLensesDiagram() {
       <div className="border-t border-border px-4 py-3">
         <p className="text-xs text-muted-foreground">
           <span className="font-medium text-foreground">
-            {current.tab}({current.en})
+            {current.tab}({current.en}):
           </span>{" "}
-          — {current.take}
+          {current.take}
         </p>
       </div>
     </div>
