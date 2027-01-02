@@ -106,9 +106,9 @@ const FRUIT_TREES: [string, number, number, "apple" | "orange"][] = [
 ];
 /** 크리스마스 시즌 — 11월부터 1월 6일까지 (트리와 집 장식이 함께 따른다) */
 const isHolidaySeason = (d = new Date()) => d.getMonth() >= 10 || (d.getMonth() === 0 && d.getDate() <= 6);
-/** 집 — 포치 달린 2층 집 (가로로 1.3배 넓힘, 폭 약 3.3 × 깊이 3.9 × 높이 3.2, 바닥 중심이 원점). 현관 포치는 +z 쪽.
- *  카메라가 남쪽(+z)에서 비추므로 rot≈0이면 문이 정면을 본다 (광장 쪽으로 살짝 틀어 둠) */
-const HOUSE = { x: -4.4, z: -3.7, rot: 0.12, scale: 0.95 };
+/** 집 — 보라 지붕을 얹은 동화 같은 단층 집 (Tiny Treats Homely House, 폭 3.5 × 깊이 3.9 × 굴뚝까지 높이 3.9, 바닥 중심이 원점).
+ *  현관(아치형 파란 문)은 +z 쪽. 카메라가 남쪽(+z)에서 비추므로 rot≈0이면 문이 정면을 본다 (광장 쪽으로 살짝 틀어 둠) */
+const HOUSE = { x: -4.4, z: -3.7, rot: 0.12, scale: 1 };
 const MAILBOX = { x: -1.8, z: -1.5 };
 /** 섬 상점 가판대 — 광장 남서쪽 빈터, 시작 지점 쪽을 보고 선다 */
 const SHOP = { x: -3.5, z: 2.0, rot: 0.3 };
@@ -532,8 +532,7 @@ export async function createIsland(
   const roofSnowGeo = new Map<string, RoofSnowGeometry | null>();
   const roofSnowMeshes: THREE.Mesh[] = [];
   const addRoofSnow = (obj: THREE.Object3D, key: string, template: THREE.Object3D) => {
-    // 내 집은 현관 포치 지붕이 낮게 붙어 있어서 더 낮은 높이까지 지붕으로 본다
-    if (!roofSnowGeo.has(key)) roofSnowGeo.set(key, buildRoofSnow(template, key === "House" ? { minHeight: 0.15 } : {}));
+    if (!roofSnowGeo.has(key)) roofSnowGeo.set(key, buildRoofSnow(template));
     const g = roofSnowGeo.get(key);
     if (!g) return;
     const blanket = new THREE.Mesh(g.blanket, snowBlanketMat);
@@ -713,17 +712,26 @@ export async function createIsland(
     const s = Math.sin(HOUSE.rot), c = Math.cos(HOUSE.rot);
     return { x: HOUSE.x + s * d + c * side, z: HOUSE.z + c * d - s * side };
   };
-  // 본채(뒤쪽)와 넓은 현관 포치(앞쪽 좌우)
+  // 본채(뒤쪽 좌우·앞쪽 좌우)와 현관 앞 디딤돌
   colliders.push(
-    { ...houseFront(-0.6), r: 1.6 },
-    { ...houseFront(1.2, -0.6), r: 0.85 },
-    { ...houseFront(1.2, 0.6), r: 0.85 },
+    { ...houseFront(-0.5, -0.85), r: 1.0 },
+    { ...houseFront(-0.5, 0.85), r: 1.0 },
+    { ...houseFront(0.9, -0.8), r: 0.95 },
+    { ...houseFront(0.9, 0.8), r: 0.95 },
+    { ...houseFront(1.7), r: 0.6 },
   );
-  // 밤에 현관 포치 아래 켜지는 불빛
-  const houseGlow = glowSprite(0xffc56b, 3.2);
-  const glowAt = houseFront(1.1);
+  // 밤에 현관 앞과 문 양쪽 랜턴이 켜진다
+  const houseGlow = glowSprite(0xffc56b, 3.0);
+  const glowAt = houseFront(2.0);
   houseGlow.position.set(glowAt.x, 1.0, glowAt.z);
   scene.add(houseGlow);
+  const lanternGlows = [-1.14, 1.14].map((side) => {
+    const g = glowSprite(0xffd58a, 1.3);
+    const at = houseFront(1.85, side);
+    g.position.set(at.x, 1.42, at.z);
+    scene.add(g);
+    return g;
+  });
 
   // 주민 집 — 탭하면 누구네 집인지 알려 준다. 밤에는 창가에 불빛이 켜진다
   const residentGlows: THREE.Sprite[] = [];
@@ -746,8 +754,8 @@ export async function createIsland(
     scene.add(g);
     residentGlows.push(g);
   }
-  addTarget({ obj: house, pos: { x: HOUSE.x, z: HOUSE.z }, reach: 2.6, act: () => cb.onInteract({ kind: "house" }) }, 2.0, 3.4);
-  // 크리스마스 시즌에는 집도 장식 — 지붕·벽·창문·포치 전구, 지붕 위 산타 양말, 포치 갈란드, 현관 리스
+  addTarget({ obj: house, pos: { x: HOUSE.x, z: HOUSE.z }, reach: 2.6, act: () => cb.onInteract({ kind: "house" }) }, 2.0, 3.9);
+  // 크리스마스 시즌에는 집도 장식 — 지붕선·벽 모서리·현관 아치 전구, 굴뚝의 산타 양말, 랜턴 리본, 현관 리스
   const houseXmas = isHolidaySeason() ? buildHouseXmas(cachedStd) : null;
   if (houseXmas) {
     house.add(curveAll(houseXmas.group));
@@ -1123,7 +1131,7 @@ export async function createIsland(
     }
     if (!snow) {
       const G = rng(5);
-      // 집·바위 등 막힌 자리에는 풀을 두지 않는다 (포치 바닥을 뚫고 나오지 않게)
+      // 집·바위 등 막힌 자리에는 풀을 두지 않는다 (집 바닥을 뚫고 나오지 않게)
       const grassOk = (x: number, z: number) =>
         terrainWalkable(x, z) && !blocked(x, z) && islandE(x, z) < 0.9 && Math.abs(cliffZ(x) - z) > 0.8;
       for (let i = 0; i < 230; i++) {
@@ -2590,6 +2598,7 @@ export async function createIsland(
     glow.intensity = night * GLOW_I;
     for (const g of lampGlows) (g.material as THREE.SpriteMaterial).opacity = night * 0.55;
     (houseGlow.material as THREE.SpriteMaterial).opacity = night * 0.6;
+    for (const g of lanternGlows) (g.material as THREE.SpriteMaterial).opacity = night * 0.8;
     for (const g of residentGlows) (g.material as THREE.SpriteMaterial).opacity = night * 0.45;
     waterMat.color.set(night > 0.5 ? 0x3d6f9e : 0x6fd0de);
   };
