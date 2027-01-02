@@ -547,3 +547,9 @@
 [data-radix-popper-content-wrapper]:has(> [data-click-through]) {
   pointer-events: none;
 }
+
+/* Space Mono는 </ 를 화살표 모양으로 합쳐 그린다. 코드는 입력한 글자 그대로 보여 준다. */
+code,
+pre {
+  font-variant-ligatures: none;
+}
