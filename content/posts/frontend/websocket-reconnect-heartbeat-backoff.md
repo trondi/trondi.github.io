@@ -206,6 +206,8 @@ window.addEventListener("online", () => {
 
 `navigator.onLine`이 `false`인 동안에는 백오프 타이머가 돌아도 헛수고다. 네트워크가 죽어있다는 걸 아는 시점에는 **재시도를 멈추고** online으로 돌아오면 **백오프를 무시하고 즉시 한 번 시도**한다.
 
+이때 이전 소켓이 아직 `OPEN`으로 남아 있을 수 있다. 정리하지 않고 새로 만들면 연결이 두 개가 되고, 나중에 이전 소켓의 `onclose`가 재연결을 한 번 더 예약한다. 그래서 `connect()`는 새 소켓을 만들기 전에 이전 소켓부터 정리해야 한다. 아래 전체 코드의 `dropSocket()`이 그 역할이다.
+
 ### Page Visibility: 백그라운드 탭에서 돌아오면 백오프 리셋
 
 탭이 백그라운드에 가 있는 동안 재시도가 여러 번 실패해서 백오프가 30초까지 늘어났다고 하자. 사용자가 탭으로 돌아오는 순간, 그 30초가 사용자 경험에 그대로 노출된다. **탭이 다시 보이는 시점에 한 번은 즉시 시도**하는 것이 자연스럽다.
@@ -236,8 +238,17 @@ let reconnectTimer;
 let heartbeatTimer;
 let pongTimer;
 
+// 이전 소켓의 핸들러를 떼고 닫는다. 늦게 온 onclose가 재연결을 또 예약하지 않게 한다
+function dropSocket() {
+  stopHeartbeat();
+  if (!ws) return;
+  ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+  ws.close();
+}
+
 function connect() {
   clearTimeout(reconnectTimer);
+  dropSocket();
   ws = new WebSocket(URL);
 
   ws.onopen = () => {

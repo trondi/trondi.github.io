@@ -138,8 +138,10 @@ WebSocket → close      → WebSocket  // 새 연결이 또 만들어짐
 // connection.ts
 let ws: WebSocket | null = null;
 let refCount = 0;
+let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function acquireSocket() {
+  clearTimeout(closeTimer); // 닫으려던 연결이 있으면 이어서 쓴다
   if (!ws) {
     ws = new WebSocket("wss://example.com/chat");
   }
@@ -149,10 +151,13 @@ export function acquireSocket() {
 
 export function releaseSocket() {
   refCount -= 1;
-  if (refCount <= 0 && ws) {
-    ws.close();
+  if (refCount > 0) return;
+
+  // 바로 닫지 않고 잠깐 기다린다
+  closeTimer = setTimeout(() => {
+    ws?.close();
     ws = null;
-  }
+  }, 1000);
 }
 ```
 
@@ -169,7 +174,9 @@ function Chat() {
 }
 ```
 
-레퍼런스 카운트로 "여러 컴포넌트가 같은 연결을 공유하면서 마지막 사용자가 사라지면 정리"하는 모양을 만들 수 있다. StrictMode가 일으키는 짧은 0→1→0→1 흐름은 인스턴스를 매번 새로 만들지 않게 막아준다.
+레퍼런스 카운트로 "여러 컴포넌트가 같은 연결을 공유하면서 마지막 사용자가 사라지면 정리"하는 모양을 만들 수 있다.
+
+여기서 중요한 건 카운트가 0이 돼도 바로 닫지 않는 것이다. StrictMode에서는 카운트가 0→1→0→1로 움직이는데, 0이 되는 순간 닫으면 길 1처럼 연결이 한 번 더 만들어진다. 잠깐 기다리면 곧바로 이어지는 재마운트가 타이머를 취소해서 처음 만든 연결을 그대로 쓴다. 라우트 이동처럼 컴포넌트가 잠시 사라졌다 돌아오는 경우에도 같은 효과가 있다.
 
 더 위로 가면 모듈 전역이 아니라 **SharedWorker나 BroadcastChannel + Web Locks**가 같은 일을 더 깔끔하게 한다. 시리즈 [10편의 패턴](/posts/cross-tab-shared-connection) 그대로다.
 
@@ -241,7 +248,9 @@ WebSocket으로 들어온 메시지를 컴포넌트 트리 곳곳에서 구독�
 // store.ts
 type Listener = () => void;
 const listeners = new Set<Listener>();
-let snapshot: { lastMessage: unknown; status: string } = { lastMessage: null, status: "closed" };
+type Snapshot = { lastMessage: unknown; status: string };
+const initialSnapshot: Snapshot = { lastMessage: null, status: "closed" };
+let snapshot = initialSnapshot;
 
 export function subscribe(l: Listener) {
   listeners.add(l);
@@ -252,25 +261,34 @@ export function getSnapshot() {
   return snapshot;
 }
 
-export function setSnapshot(next: typeof snapshot) {
+// 서버 렌더링과 hydration에서 쓸 값. 항상 같은 객체를 돌려준다
+export function getServerSnapshot() {
+  return initialSnapshot;
+}
+
+export function setSnapshot(next: Snapshot) {
   snapshot = next;
   listeners.forEach((l) => l());
 }
 
-// WebSocket은 모듈 전역에 둠
-const ws = new WebSocket("wss://example.com/chat");
-ws.onopen = () => setSnapshot({ ...snapshot, status: "open" });
-ws.onmessage = (e) => setSnapshot({ ...snapshot, lastMessage: JSON.parse(e.data) });
-ws.onclose = () => setSnapshot({ ...snapshot, status: "closed" });
+// WebSocket은 모듈 전역에 두되 브라우저에서만 만든다 (이유는 6절)
+if (typeof window !== "undefined") {
+  const ws = new WebSocket("wss://example.com/chat");
+  ws.onopen = () => setSnapshot({ ...snapshot, status: "open" });
+  ws.onmessage = (e) => setSnapshot({ ...snapshot, lastMessage: JSON.parse(e.data) });
+  ws.onclose = () => setSnapshot({ ...snapshot, status: "closed" });
+}
 ```
 
 ```tsx
 // 컴포넌트에서 사용
+"use client";
+
 import { useSyncExternalStore } from "react";
-import { subscribe, getSnapshot } from "./store";
+import { subscribe, getSnapshot, getServerSnapshot } from "./store";
 
 function StatusBadge() {
-  const { status } = useSyncExternalStore(subscribe, getSnapshot);
+  const { status } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   return <span>{status}</span>;
 }
 ```
@@ -279,15 +297,15 @@ function StatusBadge() {
 
 - WebSocket이 **컴포넌트 트리 밖에서** 한 번만 생성된다. 어떤 컴포넌트가 마운트되든 새 연결이 만들어지지 않는다.
 - React는 store를 구독만 한다. 메시지 수신과 React 렌더가 분리되어 있어 리렌더 흐름이 명확해진다.
-- SSR도 자연스럽게 처리된다. 서버 렌더링 시 store는 초기값을 돌려주면 된다.
+- SSR도 처리할 수 있다. 세 번째 인자 `getServerSnapshot`으로 서버에서 쓸 초기값을 돌려준다. 이 인자를 빼면 서버 렌더링에서 에러가 난다.
 
-Zustand나 Jotai 같은 라이브러리는 내부적으로 정확히 이 메커니즘을 쓴다. 손으로 짤지 라이브러리에 맡길지의 선택이다.
+Zustand도 내부적으로 이 훅을 쓴다. 직접 짤지 라이브러리에 맡길지는 프로젝트에 맞게 고르면 된다.
 
 ---
 
 ## 6. Next.js: SSR 경계 처리
 
-Next.js App Router에서 WebSocket을 쓰는 컴포넌트는 반드시 클라이언트 컴포넌트여야 한다. 서버에는 `WebSocket`이 없다.
+Next.js App Router에서 WebSocket을 쓰는 컴포넌트는 반드시 클라이언트 컴포넌트여야 한다. 연결을 여는 `useEffect`는 서버 컴포넌트에서 쓸 수 없고, 브라우저에서만 실행된다.
 
 ### 기본: `"use client"`
 
@@ -313,7 +331,7 @@ export default function Chat() {
 const ws = new WebSocket("wss://example.com"); // ⚠️ 모듈 평가 시점에 실행
 ```
 
-`"use client"`가 있어도 **모듈 평가 시점은 서버일 수 있다.** 빌드 타임에 RSC가 이 모듈을 처음 import할 때 평가가 일어나면 서버에서 `WebSocket is not defined` 에러가 난다. 위의 store 패턴을 쓴다면 다음과 같이 가드한다.
+`"use client"`가 있어도 **모듈은 서버에서도 평가된다.** 클라이언트 컴포넌트도 첫 HTML을 만들 때는 서버에서 렌더링되기 때문이다. 전역 `WebSocket`이 없는 Node.js에서는 `WebSocket is not defined` 에러가 나고, 전역 `WebSocket`이 있는 Node.js 22부터는 에러 없이 서버가 연결을 열어 버린다. 그래서 위의 store처럼 가드한다.
 
 ```tsx
 "use client";
@@ -341,17 +359,26 @@ function getSocket() {
 서버 렌더링을 아예 비활성화하고 싶으면 `dynamic` import를 쓸 수 있다.
 
 ```tsx
-// app/chat/page.tsx
+// app/chat/ChatLoader.tsx
+"use client";
+
 import dynamic from "next/dynamic";
 
-const ChatClient = dynamic(() => import("./ChatClient"), { ssr: false });
+export const ChatLoader = dynamic(() => import("./ChatClient"), { ssr: false });
+```
+
+```tsx
+// app/chat/page.tsx
+import { ChatLoader } from "./ChatLoader";
 
 export default function Page() {
-  return <ChatClient />;
+  return <ChatLoader />;
 }
 ```
 
-이 컴포넌트는 클라이언트에서만 렌더된다. 가장 안전하지만 그만큼 초기 로드 UX 손해가 있다. 사용자는 placeholder를 보다가 hydrate 후에 실제 화면을 받게 된다.
+`ssr: false`는 클라이언트 컴포넌트 안에서만 쓸 수 있다. Next.js 15부터는 서버 컴포넌트인 `page.tsx`에 바로 쓰면 빌드 에러가 나기 때문에 `"use client"` 파일로 한 번 감쌌다.
+
+`ChatClient`는 클라이언트에서만 렌더된다. 가장 안전하지만 그만큼 초기 로드 UX 손해가 있다. 사용자는 placeholder를 보다가 hydrate 후에 실제 화면을 받게 된다.
 
 ---
 

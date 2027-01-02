@@ -102,7 +102,11 @@ self.onconnect = (e) => {
   port.start();
   port.postMessage({ type: "status", state: es?.readyState === 1 ? "open" : "connecting" });
 
-  port.onmessageerror = () => ports.delete(port);
+  // 탭이 닫히면 목록에서 빼고, 뒤로 가기로 되살아나면 다시 넣는다
+  port.onmessage = (msg) => {
+    if (msg.data.type === "bye") ports.delete(port);
+    if (msg.data.type === "hello") ports.add(port);
+  };
 
   // 첫 연결 시점에 SSE 시작
   connectSSE();
@@ -125,7 +129,15 @@ sw.port.onmessage = (e) => {
 };
 
 sw.port.start();
+
+// 탭이 사라질 때와 되살아날 때 워커에 알린다
+window.addEventListener("pagehide", () => sw.port.postMessage({ type: "bye" }));
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) sw.port.postMessage({ type: "hello" });
+});
 ```
+
+탭이 닫혀도 워커 쪽 포트에는 아무 이벤트가 오지 않는다. 그래서 탭이 `pagehide`에서 직접 알려야 `ports`에 닫힌 탭이 쌓이지 않는다. `pageshow`는 뒤로 가기 캐시(bfcache)에서 되살아난 탭을 다시 등록하는 용도다.
 
 이게 끝이다. 한 사용자가 탭을 몇 개 열든 SSE는 1개고 모든 탭이 같은 이벤트를 받는다. SSE의 자동 재연결은 워커 안에서 알아서 동작한다.
 
@@ -203,6 +215,8 @@ self.onconnect = (e) => {
     if (msg.data.type === "send" && ws?.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(msg.data.payload));
     }
+    if (msg.data.type === "bye") ports.delete(port);
+    if (msg.data.type === "hello") ports.add(port);
   };
 
   port.postMessage({ type: "status", state: ws?.readyState === 1 ? "open" : "connecting" });
@@ -226,6 +240,11 @@ sw.port.onmessage = (e) => {
 };
 
 sw.port.start();
+
+window.addEventListener("pagehide", () => sw.port.postMessage({ type: "bye" }));
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) sw.port.postMessage({ type: "hello" });
+});
 
 function sendMessage(payload) {
   sw.port.postMessage({ type: "send", payload });
@@ -263,23 +282,43 @@ navigator.locks.request("my-lock", async (lock) => {
 ### 전체 구현
 
 ```js
-// realtime.js — 모든 탭이 이 파일을 import해서 씀
+// realtime.js: 모든 탭이 이 파일을 import해서 씀
 
-const BUS = new BroadcastChannel("realtime-bus");
-let ws;
+const BUS = new BroadcastChannel("realtime-bus");          // 리더 → 모든 탭
+const COMMANDS = new BroadcastChannel("realtime-commands"); // 다른 탭 → 리더
+let ws; // 리더 탭에만 있다
 
-// 모든 탭에 메시지 뿌리기 (자기 자신은 BroadcastChannel이 빼줌)
-function fanout(payload) {
-  BUS.postMessage(payload);
+function receive(msg) {
+  if (msg.type === "event") handleEvent(msg.data);
+  if (msg.type === "status") setStatus(msg.state);
 }
 
-async function becomeLeader() {
-  // 이 콜백이 실행되면 내가 리더.
+// 리더가 아닌 탭은 BroadcastChannel로 받는다.
+BUS.onmessage = (e) => receive(e.data);
+
+// BroadcastChannel은 보낸 탭 자신에게는 메시지를 돌려주지 않는다.
+// 그래서 리더는 다른 탭에 뿌리면서 자기 화면도 직접 갱신한다.
+function fanout(msg) {
+  BUS.postMessage(msg);
+  receive(msg);
+}
+
+function connect() {
   ws = new WebSocket("wss://example.com/ws");
 
   ws.onopen = () => fanout({ type: "status", state: "open" });
   ws.onmessage = (e) => fanout({ type: "event", data: JSON.parse(e.data) });
-  ws.onclose = () => fanout({ type: "status", state: "closed" });
+  ws.onclose = () => {
+    fanout({ type: "status", state: "closed" });
+    // 리더는 락을 계속 쥐고 있으므로 재연결도 리더가 맡는다.
+    // 실제로는 5편의 백오프와 하트비트를 여기에 넣는다.
+    setTimeout(connect, 1000);
+  };
+}
+
+async function becomeLeader() {
+  // 이 콜백이 실행되면 내가 리더.
+  connect();
 
   // 락은 이 Promise가 resolve할 때까지 잡혀있다.
   await new Promise(() => {});
@@ -290,26 +329,20 @@ async function becomeLeader() {
 // 리더 탭이 닫히면 락이 풀리고, 대기 중이던 다른 탭 하나가 자동으로 리더가 된다.
 navigator.locks.request("ws-leader", becomeLeader);
 
-// 모든 탭은 BroadcastChannel로 메시지를 수신한다.
-BUS.onmessage = (e) => {
-  const msg = e.data;
-  if (msg.type === "event") handleEvent(msg.data);
-  if (msg.type === "status") setStatus(msg.state);
-};
+function sendToServer(payload) {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+}
 
-// 메시지 보내기는 리더만 직접 할 수 있고, 다른 탭은 리더에게 요청해야 한다.
-// 가장 단순한 방법: 또 다른 명령 채널을 두고 리더가 듣는다.
-const COMMANDS = new BroadcastChannel("realtime-commands");
-COMMANDS.onmessage = (e) => {
-  if (ws && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify(e.data));
-  }
-};
+// 다른 탭의 요청은 리더만 처리한다. 리더가 아니면 ws가 없어서 그냥 지나간다.
+COMMANDS.onmessage = (e) => sendToServer(e.data);
 
 export function sendMessage(payload) {
-  COMMANDS.postMessage(payload);
+  if (ws) sendToServer(payload);      // 내가 리더면 바로 보낸다
+  else COMMANDS.postMessage(payload); // 아니면 리더에게 부탁한다
 }
 ```
+
+여기서 놓치기 쉬운 게 **리더 탭 자신**이다. BroadcastChannel로 보낸 메시지는 보낸 탭에 돌아오지 않는다. `fanout`이 `receive`를 직접 부르지 않으면 리더 탭만 화면이 갱신되지 않고, `sendMessage`가 리더인지 확인하지 않으면 리더 탭에서 보낸 메시지가 사라진다.
 
 ### 흐름
 
@@ -323,7 +356,7 @@ export function sendMessage(payload) {
 
 리더가 바뀌는 순간 연결이 한 번 끊겼다가 다시 맺어진다. 짧은 끊김이 있지만 사용자 경험상 보통 무시할 수 있는 수준이다.
 
-### 메시지 발신을 줄이고 싶다면
+### 채널을 하나로 합치고 싶다면
 
 위 예시는 발신용 BroadcastChannel을 따로 뒀다. 한 채널로 통합하려면 메시지마다 출처(`fromLeader: true/false`)를 표시해 구분하면 된다. 명료성만 보면 두 채널이 깔끔하다.
 
