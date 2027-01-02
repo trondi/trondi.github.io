@@ -35,6 +35,8 @@ const registry: Record<string, React.LazyExoticComponent<() => React.ReactElemen
   "ws-query-chain":        lazy(() => import("./ws-query-chain").then((m) => ({ default: m.WsQueryChainDiagram }))),
   "monaco-provider-dispose": lazy(() => import("./monaco-provider-dispose").then((m) => ({ default: m.MonacoProviderDisposeDiagram }))),
   "browser-rendering-pipeline": lazy(() => import("./browser-rendering-pipeline").then((m) => ({ default: m.BrowserRenderingPipelineDiagram }))),
+  "stacking-context-order": lazy(() => import("./stacking-context-order").then((m) => ({ default: m.StackingContextOrderDiagram }))),
+  "cls-session-window":   lazy(() => import("./cls-session-window").then((m) => ({ default: m.ClsSessionWindowDiagram }))),
 };
 
 export function DiagramBlock({ name }: { name: string }) {
