@@ -110,8 +110,8 @@ const isHolidaySeason = (d = new Date()) => d.getMonth() >= 10 || (d.getMonth() 
  *  현관(아치형 파란 문)은 +z 쪽. 카메라가 남쪽(+z)에서 비추므로 rot≈0이면 문이 정면을 본다 (광장 쪽으로 살짝 틀어 둠) */
 const HOUSE = { x: -4.4, z: -3.7, rot: 0.12, scale: 1 };
 const MAILBOX = { x: -1.8, z: -1.5 };
-/** 섬 상점 가판대 — 광장 남서쪽 빈터, 시작 지점 쪽을 보고 선다 */
-const SHOP = { x: -3.5, z: 2.0, rot: 0.3 };
+/** 섬 상점 가판대 — 광장 남쪽, 도착 지점 바로 왼쪽. 시작 화면에 온전히 보이고, 집과 가로로 겹치지 않아 남쪽에서 비추는 카메라에 집을 가리지 않는다 */
+const SHOP = { x: -0.9, z: 4.6, rot: 0.1 };
 const BOARD = { x: 0.7, z: -3.7 };
 const WELL = { x: -7.4, z: 2.9 };
 const NPC_HOME = { x: -1.6, z: 1.4, r: 2.6 };
