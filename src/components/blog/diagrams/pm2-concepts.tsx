@@ -146,7 +146,7 @@ export function Pm2ConceptsDiagram() {
           >
             <p className="text-xs font-bold text-emerald-500">pm2 reload ✅</p>
             <p className="mt-1 text-[11px] text-foreground/60">
-              순차 재시작 — 항상 N-1개가 살아있어 다운타임 없음
+              순차 재시작: 항상 N-1개가 살아있어 다운타임 없음
             </p>
             {mode === "cluster" && (
               <p className="mt-1 text-[10px] text-emerald-400">클릭해서 시뮬레이션</p>
@@ -158,7 +158,7 @@ export function Pm2ConceptsDiagram() {
           <div className="rounded-xl border border-red-500/30 bg-red-500/5 px-4 py-3">
             <p className="text-xs font-bold text-red-400">pm2 restart ⚠️</p>
             <p className="mt-1 text-[11px] text-foreground/60">
-              전체 중지 후 재시작 — 짧은 다운타임 발생
+              전체 중지 후 재시작: 짧은 다운타임 발생
             </p>
           </div>
         </div>

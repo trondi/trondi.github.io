@@ -57,7 +57,7 @@ const strategies: Strategy[] = [
     server: true,
     freshness: "설정 주기마다",
     flow: ["요청 → CDN 캐시 즉시 응답", "↕", "revalidate 초과 시: 백그라운드 재생성"],
-    note: "Stale-While-Revalidate — 오래된 캐시를 먼저 주고, 뒤에서 조용히 갱신.",
+    note: "Stale-While-Revalidate: 오래된 캐시를 먼저 주고, 뒤에서 조용히 갱신.",
     noteOk: true,
   },
   {
@@ -125,7 +125,7 @@ export function RenderingStrategiesDiagram() {
       {active && (
         <div className="p-4" style={{ borderTop: `2px solid ${active.color}30` }}>
           <p className="mb-3 text-xs font-bold uppercase tracking-widest" style={{ color: active.color }}>
-            {active.label} — 데이터 흐름
+            {active.label} 데이터 흐름
           </p>
           <div className="mb-3 flex flex-wrap items-center gap-1.5 text-xs">
             {active.flow.map((step, i) => (

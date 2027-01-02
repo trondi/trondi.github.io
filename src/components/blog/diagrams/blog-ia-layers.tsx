@@ -73,7 +73,7 @@ export function BlogIaLayersDiagram() {
               <Chip label="TIL" />
             </div>
             <p className="pt-2 text-xs text-muted-foreground">
-              SSE 프록시 글은 Network일까 Next.js일까 — 하나만 골라야 한다.
+              SSE 프록시 글은 Network일까 Next.js일까? 하나만 골라야 한다.
             </p>
           </div>
         )}
@@ -114,8 +114,8 @@ export function BlogIaLayersDiagram() {
 
       <div className="space-y-1 border-t border-border px-4 py-3 text-xs">
         <p className="font-medium text-foreground">{cur.name}</p>
-        <p className="text-muted-foreground">푼 문제 — {cur.solved}</p>
-        <p className="text-muted-foreground">못 푼 문제 — {cur.unsolved}</p>
+        <p className="text-muted-foreground">푼 문제: {cur.solved}</p>
+        <p className="text-muted-foreground">못 푼 문제: {cur.unsolved}</p>
       </div>
     </div>
   );

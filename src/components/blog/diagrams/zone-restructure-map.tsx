@@ -79,7 +79,7 @@ export function ZoneRestructureMapDiagram() {
 
         {tab === "after" && (
           <div className="space-y-3">
-            <div className="font-mono text-[11px] text-muted-foreground">src/app/ — 직속 5개만</div>
+            <div className="font-mono text-[11px] text-muted-foreground">src/app/ (직속 5개만)</div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {["(private) · api", "docker", "k8s", "shared", ""].filter(Boolean).map((n) => (
                 <div

@@ -121,8 +121,8 @@ volumeMounts:
                   {m.n}
                 </span>
                 <div className="text-[11px] leading-4">
-                  <span className="font-mono text-foreground/80">{m.label}</span>
-                  <span className="ml-1.5 text-muted-foreground">— {m.desc}</span>
+                  <span className="font-mono text-foreground/80">{m.label}:</span>
+                  <span className="ml-1.5 text-muted-foreground">{m.desc}</span>
                 </div>
               </div>
             ))}

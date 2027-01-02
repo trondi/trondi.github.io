@@ -145,8 +145,8 @@ export function NetworkShapesDiagram() {
 
       <div className="space-y-1 border-t border-border px-4 py-3 text-xs">
         <p className="font-medium text-foreground">{shape.name}</p>
-        <p className="text-muted-foreground">좋은 점 — {shape.good}</p>
-        <p className="text-muted-foreground">나쁜 점 — {shape.bad}</p>
+        <p className="text-muted-foreground">좋은 점: {shape.good}</p>
+        <p className="text-muted-foreground">나쁜 점: {shape.bad}</p>
       </div>
     </div>
   );
