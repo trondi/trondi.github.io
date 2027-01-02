@@ -50,7 +50,7 @@ SSE로 서버 이벤트를 받고, Shared Worker로 그 이벤트를 여러 탭�
 
 ## Shared Worker
 
-라이프사이클(누가 살리고 죽이나), MessagePort, `onconnect`, Android Chrome 미지원, 디버깅 같은 Shared Worker 자체의 동작은 [Shared Worker(여러 탭이 공유하는 워커)](/posts/shared-worker)에 자세히 정리했다. 여기서는 SSE 연결을 공유하는 데 필요한 만큼만 본다.
+라이프사이클(누가 살리고 죽이나), MessagePort, `onconnect`, 브라우저 지원, 디버깅 같은 Shared Worker 자체의 동작은 [Shared Worker(여러 탭이 공유하는 워커)](/posts/shared-worker)에 자세히 정리했다. 여기서는 SSE 연결을 공유하는 데 필요한 만큼만 본다.
 
 ### Worker 종류 비교
 
@@ -232,6 +232,6 @@ self.onconnect = (e) => {
 | 역할 | 서버 → 클라이언트 스트리밍 | 탭 간 공유 백그라운드 스레드 |
 | 연결 대상 | 서버 | 브라우저 내부 |
 | 핵심 장점 | HTTP 기반, 자동 재연결, 단순 API | 연결 수 감소, 탭 간 상태 동기화 |
-| 주의 사항 | 단방향 (서버→클라이언트만) | Android Chrome은 SharedWorker 미지원이라 폴백 필요 |
+| 주의 사항 | 단방향 (서버→클라이언트만) | SharedWorker가 없는 브라우저(구버전 Android Chrome 등)는 폴백 필요 |
 
 실시간 알림, 라이브 피드처럼 서버 → 클라이언트 단방향 데이터 흐름에는 WebSocket 대신 **SSE**가 더 적합하다. 여러 탭이 동일한 연결을 공유해야 한다면 **Shared Worker**와 조합하면 서버 부하를 크게 줄일 수 있다.

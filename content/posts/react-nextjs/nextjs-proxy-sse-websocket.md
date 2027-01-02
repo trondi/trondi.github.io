@@ -60,7 +60,7 @@ HTTP Upgrade
 
 ---
 
-## SSE를 Proxy rewrite로 처리할 때의 문제
+## SSE를 Proxy rewrite로 처리하면 생기는 문제
 
 SSE는 응답 body를 즉시 흘려보내야 한다. 중간 계층이 응답을 버퍼링하면 브라우저는 이벤트를 제때 받지 못한다.
 
@@ -70,7 +70,7 @@ SSE는 응답 body를 즉시 흘려보내야 한다. 중간 계층이 응답을 
 return NextResponse.rewrite(new URL("/alarm/connect", backendOrigin));
 ```
 
-실제 프로젝트에서는 SSE 경로만 Proxy에서 통과시키고, Route Handler에서 Node.js runtime으로 직접 처리하는 방식을 사용했다.
+실제 프로젝트에서는 SSE 경로만 Proxy에서 통과시키고, Route Handler에서 Node.js runtime으로 직접 처리했다.
 
 ```ts
 if (pathname === "/api/proxy/alarm/connect") {
@@ -239,7 +239,7 @@ function getProxyServerWithWS(isWebSocket) {
 }
 ```
 
-그리고 `upgrade` 이벤트에서 WebSocket proxy를 수행했다.
+그리고 `upgrade` 이벤트에서 WebSocket을 proxy했다.
 
 ```js
 wsApp.on("upgrade", (req, socket, head) => {

@@ -1,4 +1,5 @@
 import { SPECIES_BY_ID } from "./fish";
+import { houseLines } from "./house-talk";
 import { MOCHA } from "./mocha";
 import {
   type ChatCtx, type GiftItem, MAX_HEARTS, type Resident, dayKey, daysBetween, facts, timeSlot,
@@ -59,7 +60,10 @@ const WEATHER_TALK: Record<string, Partial<Record<WeatherKind, string>>> = {
 };
 
 export function chatLines(r: Resident, ctx: ChatCtx) {
-  const lines = r.chat(ctx, facts(ctx.save), npcState(ctx.save, r.id));
+  const own = r.chat(ctx, facts(ctx.save), npcState(ctx.save, r.id));
+  // 집 이야기 — 오늘 다녀온 집 이야기는 먼저, 자기 집·이웃집 이야기는 다른 수다와 섞어서
+  const house = houseLines(r.id, ctx, dayKey(ctx.now));
+  const lines = { contextual: [...house.contextual, ...own.contextual], general: [...own.general, ...house.general] };
   const w = ctx.weather ? WEATHER_TALK[r.id]?.[ctx.weather] : undefined;
   return w ? { contextual: lines.contextual, general: lines.general, weather: w } : { ...lines, weather: undefined as string | undefined };
 }

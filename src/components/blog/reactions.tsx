@@ -29,6 +29,7 @@ type Summary = {
 export function Reactions({ slug }: ReactionsProps) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  const [toggleError, setToggleError] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [customEmoji, setCustomEmoji] = useState("");
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -68,6 +69,15 @@ export function Reactions({ slug }: ReactionsProps) {
   const toggle = async (emoji: string) => {
     if (pending) return;
     setPending(emoji);
+    setToggleError(null);
+
+    // 네트워크가 끊기면 load()도 실패하므로, 직전 상태로 먼저 되돌린 뒤 재조회한다
+    const previous = summary;
+    const rollback = async (message: string) => {
+      setSummary(previous);
+      setToggleError(message);
+      await load();
+    };
 
     // 낙관적 업데이트 — 응답 기다리지 않고 UI 먼저 반영
     setSummary((prev) => {
@@ -94,10 +104,10 @@ export function Reactions({ slug }: ReactionsProps) {
       if (res.ok) {
         setSummary(await res.json()); // 서버 기준으로 동기화
       } else {
-        await load(); // 실패 시 원복
+        await rollback("이모지 반영에 실패했습니다. 잠시 후 다시 시도해주세요.");
       }
     } catch {
-      await load();
+      await rollback("네트워크 오류가 발생했습니다.");
     } finally {
       setPending(null);
     }
@@ -225,6 +235,12 @@ export function Reactions({ slug }: ReactionsProps) {
           ) : null}
         </div>
       </div>
+
+      {toggleError ? (
+        <p role="alert" className="mt-3 text-xs text-red-500">
+          {toggleError}
+        </p>
+      ) : null}
     </div>
   );
 }

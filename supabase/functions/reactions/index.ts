@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
     if (!ipHash) return json(req, { error: "no ip" }, 400);
 
     // 이미 눌렀는지 확인 → 토글
-    const { data: existing } = await supabase
+    const { data: existing, error: findErr } = await supabase
       .from("reactions")
       .select("id")
       .eq("post_slug", slug)
@@ -141,12 +141,22 @@ Deno.serve(async (req) => {
       .eq("ip_hash", ipHash)
       .maybeSingle();
 
+    if (findErr) return json(req, { error: "db error" }, 500);
+
     if (existing) {
-      await supabase.from("reactions").delete().eq("id", existing.id);
+      const { error: delErr } = await supabase
+        .from("reactions")
+        .delete()
+        .eq("id", existing.id);
+      if (delErr) return json(req, { error: "db error" }, 500);
     } else {
-      await supabase
+      const { error: insErr } = await supabase
         .from("reactions")
         .insert({ post_slug: slug, emoji, ip_hash: ipHash });
+      // 23505(unique 위반)는 동시 요청이 먼저 저장한 경우라 이미 등록된 상태다
+      if (insErr && insErr.code !== "23505") {
+        return json(req, { error: "db error" }, 500);
+      }
     }
 
     const result = await summarize(slug, ipHash);

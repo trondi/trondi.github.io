@@ -1,7 +1,7 @@
 ---
 title: "Dedicated Worker(가장 기본이 되는 백그라운드 스레드)"
 date: "2026-10-26"
-summary: "메인 스레드를 막지 않고 무거운 일을 시키기 위한 가장 단순한 도구인 Dedicated Worker를 별도 글로벌 스코프, postMessage와 구조화 복제, transferable 객체, 모듈 워커, 흔한 함정 관점에서 정리했다."
+summary: "Dedicated Worker는 메인 스레드를 막지 않고 무거운 일을 시키는 가장 단순한 도구다. 별도 글로벌 스코프, postMessage와 구조화 복제, transferable 객체, 모듈 워커, 흔한 함정을 중심으로 정리했다."
 category: "Frontend"
 tags:
   - Browser
@@ -23,7 +23,7 @@ seriesOrder: 7
 [축 B] JS 실행 컨텍스트    Main thread / Dedicated W / Shared W / Service W
 ```
 
-축 B는 같은 자바스크립트를 "**어느 실행 환경에서 돌릴지**"의 이야기다. 첫 번째 글에서는 그 중 가장 단순하고 흔히 쓰이는 `Dedicated Worker`를 본다.
+축 B는 같은 자바스크립트를 "**어느 실행 환경에서 돌릴지**"의 이야기다. 첫 번째 글에서는 그중 가장 단순하고 흔히 쓰이는 `Dedicated Worker`를 본다.
 
 ---
 
@@ -43,7 +43,7 @@ Dedicated Worker는 "**한 탭이 자기만 쓰는 별도 스레드**"다. DOM�
 
 ## 한 줄 정의
 
-Dedicated Worker는 **메인 스레드와 다른 JS 글로벌 스코프를 가진 별도 실행 환경**이다. 자기만의 이벤트 루프와 힙을 가지며 OS 스레드 단위로 격리된다.
+Dedicated Worker는 **JS 글로벌 스코프가 메인 스레드와 다른 별도 실행 환경**이다. 이벤트 루프와 힙도 따로 두며 OS 스레드 단위로 격리된다.
 
 ```text
 [메인 스레드]                 [Dedicated Worker]
@@ -82,7 +82,7 @@ self.onmessage = (e) => {
 };
 ```
 
-`new Worker(url)`의 URL은 같은 origin이어야 한다. cross-origin 워커는 명세상 허용되지만 실무에서는 거의 동작하지 않게 막혀 있다.
+`new Worker(url)`의 URL은 같은 origin이어야 한다. 다른 origin의 URL을 넘기면 `SecurityError`가 난다.
 
 워커 안에서는 `self`가 `DedicatedWorkerGlobalScope`다. `window`가 없다. `document`도 없다. `alert`도 없다.
 
@@ -111,7 +111,7 @@ self.onmessage = (e) => {
 };
 ```
 
-두 가지 포인트.
+눈여겨볼 점 두 가지.
 
 - `{ type: "module" }`을 지정하면 워커 안에서 `import` 구문이 동작한다.
 - `new URL("./worker.js", import.meta.url)` 패턴은 Vite, Webpack 5, esbuild 같은 번들러가 인식해서 워커 파일을 별도로 빌드해준다. 그냥 문자열 경로를 쓰면 프로덕션 빌드에서 깨진다.
@@ -145,7 +145,7 @@ worker.postMessage({ onDone: () => {} }); // 함수는 복제 안 됨, 에러
 worker.postMessage({ id: 1, name: "Alice", scores: [10, 20] });
 ```
 
-큰 데이터를 보낼 때 주의할 점은 **복제 비용**이다. 100MB짜리 `ArrayBuffer`를 그냥 `postMessage`로 보내면 100MB만큼의 복제가 일어난다.
+큰 데이터를 보낼 때 주의할 점은 **복제 비용**이다. 100MB짜리 `ArrayBuffer`를 그냥 `postMessage`로 보내면 100MB가 통째로 복제된다.
 
 ---
 
@@ -196,7 +196,7 @@ Transferable이 되는 객체는 정해져 있다.
 - `localStorage`, `sessionStorage` (워커에는 없음. IndexedDB는 가능)
 - 직접적인 UI 조작
 
-저장소에서 `localStorage`가 빠진 점이 특히 자주 발목 잡힌다. 같은 origin의 메인 스레드와 워커가 공통의 키-값 저장소를 공유하려면 `IndexedDB`나 `Cache API`를 써야 한다.
+저장소에서 `localStorage`가 빠진 점이 특히 자주 발목을 잡는다. 같은 origin의 메인 스레드와 워커가 키-값 저장소를 공유하려면 `IndexedDB`나 `Cache API`를 써야 한다.
 
 ---
 
@@ -210,7 +210,7 @@ Transferable이 되는 객체는 정해져 있다.
 - **WASM 실행**: 무거운 WASM 모듈은 워커에서 돌리는 것이 거의 표준이다(Figma, Excel Online 등).
 - **AI 추론**: 클라이언트 측 ONNX/TensorFlow.js 추론을 워커에서 돌려 UI 응답성 유지.
 
-**메인 스레드의 응답성을 지키는 게 핵심 목적**이다. 사용자가 클릭, 스크롤, 입력을 할 때 60fps를 유지하려면 메인 스레드의 task가 16ms 안에 끝나야 한다. 무거운 일을 워커에 넘기는 것은 이 예산을 지키기 위한 가장 직접적인 방법이다.
+**메인 스레드의 응답성을 지키는 게 핵심 목적**이다. 사용자가 클릭, 스크롤, 입력을 할 때 60fps를 유지하려면 메인 스레드의 task가 16ms 안에 끝나야 한다. 이 예산을 지키려면 무거운 일을 워커에 넘기는 게 가장 직접적이다.
 
 ---
 
@@ -281,7 +281,7 @@ self.onmessage = async (e) => {
 
 Dedicated Worker는 **한 탭이 자기만 쓰는 워커**다. 같은 사이트를 다른 탭에서 열면, 그 탭은 자기 워커를 또 만든다. 두 워커는 같은 코드라도 완전히 독립이다.
 
-만약 "같은 사용자가 켜놓은 모든 탭이 하나의 워커를 함께 쓴다"가 필요하면 그게 [다음 글](/posts/shared-worker)의 `Shared Worker`다. SSE/WebSocket 같은 연결을 한 사용자당 하나로 줄이려는 시리즈의 마무리 패턴이 거기서 등장한다.
+만약 "같은 사용자가 켜놓은 모든 탭이 워커 하나를 함께 쓴다"가 필요하면 그게 [다음 글](/posts/shared-worker)의 `Shared Worker`다. SSE/WebSocket 같은 연결을 한 사용자당 하나로 줄이려는 시리즈의 마무리 패턴이 거기서 등장한다.
 
 ---
 

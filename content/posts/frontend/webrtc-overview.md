@@ -70,7 +70,7 @@ WebRTC 연결이 맺어지는 흐름을 거칠게 그리면 이렇다.
 | 2. ICE | NAT을 뚫고 가장 좋은 경로 선택 | [RFC 8445](https://www.rfc-editor.org/rfc/rfc8445), [STUN RFC 8489](https://www.rfc-editor.org/rfc/rfc8489), [TURN RFC 8656](https://www.rfc-editor.org/rfc/rfc8656) |
 | 3. DTLS | 키 교환 + 인증 | [RFC 6347](https://www.rfc-editor.org/rfc/rfc6347) |
 | 4. Media | 오디오/비디오 전송 | [SRTP RFC 3711](https://www.rfc-editor.org/rfc/rfc3711) |
-| 4. Data | DataChannel 전송 | [SCTP RFC 4960](https://www.rfc-editor.org/rfc/rfc4960), DTLS 캡슐화 |
+| 4. Data | DataChannel 전송 | [SCTP RFC 9260](https://www.rfc-editor.org/rfc/rfc9260), DTLS 캡슐화 |
 | 전체 개요 | WebRTC 아키텍처 | [RFC 8825](https://www.rfc-editor.org/rfc/rfc8825) |
 
 ---
@@ -89,7 +89,7 @@ Peer A ──┬─── 시그널링 서버 ───┬── Peer B
 
 ### SDP (Session Description Protocol)
 
-서로의 미디어 능력과 코덱을 협상하는 텍스트 포맷이다. [RFC 8866](https://www.rfc-editor.org/rfc/rfc8866)이 정의한다.
+서로 주고받을 수 있는 미디어와 코덱을 협상하는 텍스트 포맷이다. [RFC 8866](https://www.rfc-editor.org/rfc/rfc8866)이 정의한다.
 
 ```text
 v=0
@@ -108,7 +108,7 @@ A가 `offer`를 만들어 보내면 B가 `answer`를 만들어 응답한다. 이
 
 ### ICE candidate
 
-각자의 가능한 네트워크 경로다. "공인 IP의 이 포트", "내부 IP의 저 포트", "TURN 서버의 그 포트" 같은 후보들이 차례로 만들어져 시그널링 채널로 상대에게 전달된다.
+각자가 쓸 수 있는 네트워크 경로다. "공인 IP의 이 포트", "내부 IP의 저 포트", "TURN 서버의 그 포트" 같은 후보들이 차례로 만들어져 시그널링 채널로 상대에게 전달된다.
 
 ICE candidate는 trickle 방식으로 흘러간다. 후보가 생기는 대로 즉시 전달하기 때문에 한 번에 모은 다음 보낼 때보다 연결 시도 시간이 줄어든다.
 
@@ -132,9 +132,9 @@ Peer A (192.168.1.10:5000) ─ NAT ─→ STUN Server
 
 ### TURN (Traversal Using Relays around NAT)
 
-대칭형 NAT처럼 STUN으로도 못 뚫는 경우가 있다. 그때는 **공인 IP를 가진 TURN 서버가 중간 릴레이**가 되어 양쪽 트래픽을 전달한다. P2P가 아닌 셈이지만 다른 경로가 없을 때의 최후 보루다.
+대칭형 NAT처럼 STUN으로도 못 뚫는 경우가 있다. 그때는 **공인 IP가 있는 TURN 서버가 중간 릴레이**가 되어 양쪽 트래픽을 전달한다. P2P가 아닌 셈이지만 다른 경로가 없을 때의 최후 보루다.
 
-TURN은 비싸다. 양쪽 미디어 트래픽을 모두 서버가 받고 보내야 하기 때문이다. 그래서 일반적인 WebRTC 운영에서 TURN 비용이 가장 큰 인프라 부담이 된다.
+TURN은 비싸다. 양쪽 미디어 트래픽을 모두 서버가 받고 보내야 하기 때문이다. 그래서 WebRTC를 운영하면 보통 인프라 부담 가운데 TURN 비용이 가장 크다.
 
 ### ICE (Interactive Connectivity Establishment)
 
@@ -156,7 +156,7 @@ STUN과 TURN을 묶어서 "가능한 모든 경로 후보를 모은 뒤 가장 �
 
 ## 3단계: DTLS 핸드셰이크
 
-ICE로 경로가 정해지면 그 위에서 키 교환을 한다. WebRTC는 UDP를 쓰기 때문에 일반 TLS는 못 쓰고 **DTLS(Datagram TLS, [RFC 6347](https://www.rfc-editor.org/rfc/rfc6347))**가 쓰인다.
+ICE로 경로가 정해지면 그 위에서 키 교환을 한다. WebRTC는 UDP를 쓰기 때문에 일반 TLS는 못 쓰고 **DTLS(Datagram TLS, [RFC 6347](https://www.rfc-editor.org/rfc/rfc6347))**를 쓴다.
 
 DTLS 핸드셰이크가 끝나면 양쪽이 같은 세션 키를 공유한다. 이 키로 이후의 모든 트래픽을 암호화한다.
 
@@ -174,7 +174,7 @@ DTLS 핸드셰이크가 끝나면 양쪽이 같은 세션 키를 공유한다. �
 
 ### Data: SCTP over DTLS
 
-브라우저 간 임의 데이터를 주고받는 채널이 `RTCDataChannel`이다. 이 채널은 **SCTP([RFC 4960](https://www.rfc-editor.org/rfc/rfc4960))를 DTLS로 캡슐화한** 모양으로 동작한다.
+브라우저 간 임의 데이터를 주고받는 채널이 `RTCDataChannel`이다. 이 채널은 **SCTP([RFC 9260](https://www.rfc-editor.org/rfc/rfc9260))를 DTLS로 캡슐화한** 모양으로 동작한다.
 
 SCTP는 옵션이 풍부하다.
 
@@ -191,7 +191,7 @@ SCTP는 옵션이 풍부하다.
 
 ## 브라우저 API로 보면
 
-이 모든 표준 위에 브라우저는 세 개의 상위 API를 올린다.
+이 모든 표준 위에 브라우저는 상위 API 세 개를 올린다.
 
 ```js
 // 1. 미디어 캡처
@@ -225,7 +225,7 @@ const dc = pc.createDataChannel("game", { ordered: false, maxRetransmits: 0 });
 dc.onmessage = (e) => handleGameInput(e.data);
 ```
 
-세 가지 API의 역할을 정리하면 다음과 같다.
+세 가지 API의 역할을 정리하면 이렇다.
 
 | API | 역할 |
 |---|---|
@@ -239,7 +239,7 @@ dc.onmessage = (e) => handleGameInput(e.data);
 
 ## WebSocket과의 관계
 
-이 시리즈에서 WebRTC를 한 글로 다루기로 한 데는 이 관계가 가장 컸다.
+이 시리즈에서 WebRTC를 한 글로 다루기로 한 건 주로 이 관계 때문이다.
 
 ```text
 [ WebRTC를 쓰는 화상회의 앱 ]
@@ -255,7 +255,7 @@ WebRTC가 P2P 미디어/데이터를 옮기는 동안 **시그널링 채널은 �
 
 ## 정리
 
-WebRTC는 한 줄로 "**브라우저에 들어간 P2P 통신 스택의 다발**"이다. 미디어를 옮기는 SRTP, 데이터를 옮기는 SCTP, NAT을 뚫는 ICE/STUN/TURN, 키를 교환하는 DTLS, 협상의 언어 SDP까지 모두 각자 자기 RFC를 가지고 모여 있다.
+WebRTC는 한 줄로 "**브라우저에 들어간 P2P 통신 스택의 다발**"이다. 미디어를 옮기는 SRTP, 데이터를 옮기는 SCTP, NAT을 뚫는 ICE/STUN/TURN, 키를 교환하는 DTLS, 협상의 언어 SDP까지 모두 모여 있고 각자 자기 RFC가 있다.
 
 이 글은 그 다발의 지도를 그리는 데서 멈춘다. 한 가지만 기억해두면 충분하다.
 
