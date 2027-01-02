@@ -110,7 +110,14 @@ export const unlockHint = (id: string) =>
 
 export type DexEntry = { count: number; best: number; first: number };
 /** 모카와의 사이 — 수다 횟수, 하트(선물로 오른다), 마지막 수다·선물 날짜 */
-export type NpcState = { talks: number; hearts: number; lastTalk: string | null; lastGift: string | null };
+export type NpcState = {
+  talks: number;
+  hearts: number;
+  lastTalk: string | null;
+  lastGift: string | null;
+  /** lastGift 날짜에 준 선물 수 (예전 저장에는 없다 — 그날 선물을 줬다면 1로 본다) */
+  giftsToday?: number;
+};
 
 export type IslandSave = {
   v: 1;
