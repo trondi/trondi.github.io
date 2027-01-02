@@ -285,6 +285,12 @@ export async function createIsland(
   const camera = new THREE.PerspectiveCamera(mobile ? 42 : 34, W() / H(), 0.1, 160);
   const farOffset = mobile ? new THREE.Vector3(0, 11.5, 12.5) : new THREE.Vector3(0, 10.4, 13.6);
   const nearOffset = mobile ? new THREE.Vector3(0, 3.4, 4.6) : new THREE.Vector3(0, 2.4, 4.6);
+  /** 대화할 때 — 캐릭터와 대화 상대 사이로 가까이 다가간 카메라 */
+  const talkOffset = mobile ? new THREE.Vector3(0, 3.9, 5.2) : new THREE.Vector3(0, 3.2, 5.6);
+  /** 지금 대화하는 상대의 자리 (주민은 움직일 수 있어 매번 읽는다) — 없으면 null */
+  let talkFocus: (() => Point) | null = null;
+  const talkOffsetNow = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
   const camOffset = farOffset.clone();
   let closeUp = false;
   const camTarget = new THREE.Vector3(SPAWN.x, 0, SPAWN.z - 1.5);
@@ -951,7 +957,10 @@ export async function createIsland(
       colliders.push({ x, z, r: 0.35 });
       props.push(man);
       // 탭하면 말을 건다
-      addTarget({ obj: man, pos: { x, z }, reach: 1.1, act: () => cb.onInteract({ kind: "snowman", id }) }, 0.45, 1.3);
+      addTarget({ obj: man, pos: { x, z }, reach: 1.1, act: () => {
+        talkFocus = () => ({ x, z });
+        cb.onInteract({ kind: "snowman", id });
+      } }, 0.45, 1.3);
     }
   }
 
@@ -2079,6 +2088,7 @@ export async function createIsland(
     if (visit && (visit.visitor === v || visit.host === v)) endVisitTalk();
     v.talking = true;
     v.actor.path = [];
+    talkFocus = () => ({ x: v.actor.root.position.x, z: v.actor.root.position.z });
     facePoint(v.actor, { x: player.root.position.x, z: player.root.position.z });
     play(v.actor, "Idle");
     cb.onInteract({ kind: "npc", id: v.id });
@@ -2840,6 +2850,9 @@ export async function createIsland(
       // 벤치에 앉아 있으면 캐릭터 머리 높이를 중심으로 가까이서 둘러본다
       // (바라보는 쪽으로 조금 앞을 중심으로 삼아 캐릭터가 경치를 가리지 않게 한다)
       if (seatedView()) tmp.set(pr.x - Math.sin(look.yaw) * 1.3, pr.y + 0.8, pr.z - Math.cos(look.yaw) * 1.3);
+      // 대화 중이면 캐릭터와 상대 사이로 다가간다 (휴대폰은 아래쪽 대화창에 가리지 않게 둘을 화면 위쪽에)
+      const focus = !closeUp && talkFocus ? talkFocus() : null;
+      if (focus) tmp.set((pr.x + focus.x) / 2, pr.y + 0.55, (pr.z + focus.z) / 2 + (mobile ? 1.3 : 0.3));
       if (opts.reducedMotion) camTarget.copy(tmp);
       else camTarget.lerp(tmp, Math.min(1, dt * 3));
       let goalOffset = closeUp ? nearOffset : farOffset;
@@ -2851,6 +2864,14 @@ export async function createIsland(
         const gz = tmp.z + lookOffset.z;
         lookOffset.y = Math.max(lookOffset.y, Math.max(groundHeight(gx, gz), waterAt(gx, gz)?.y ?? WATER_Y) + 0.45 - tmp.y);
         goalOffset = lookOffset;
+      }
+      if (focus) {
+        // 둘이 카메라 쪽으로 일직선에 서면 캐릭터가 상대를 가리므로, 그만큼 카메라를 옆으로 돌려 나란히 보이게 한다
+        const dx = focus.x - pr.x, dz = focus.z - pr.z;
+        const len = Math.hypot(dx, dz) || 1;
+        const yaw = (dx / len >= 0 ? -1 : 1) * 0.8 * Math.abs(dz / len);
+        talkOffsetNow.copy(talkOffset).applyAxisAngle(UP, yaw);
+        goalOffset = talkOffsetNow;
       }
       if (opts.reducedMotion) camOffset.copy(goalOffset);
       else camOffset.lerp(goalOffset, Math.min(1, dt * 4));
@@ -2864,7 +2885,7 @@ export async function createIsland(
       for (const obj of [...trees.map((t) => t.obj), ...props]) {
         let hide = false;
         // 앉아서 둘러볼 때도 시야를 가리는 나무는 숨긴다 (앉아 있는 벤치는 빼고)
-        if (closeUp || (seatedView() && obj !== bench)) {
+        if (closeUp || (seatedView() && obj !== bench) || talkFocus) {
           const ox = obj.position.x - px;
           const oz = obj.position.z - pz;
           const cx = camera.position.x - px;
@@ -3183,6 +3204,7 @@ export async function createIsland(
     setRod: (on) => setMode(on ? "fish" : "walk"),
     cancelMode: () => setMode("walk"),
     endDialog: () => {
+      talkFocus = null;
       for (const v of villagers) {
         if (v.talking) v.wait = 1.5;
         v.talking = false;

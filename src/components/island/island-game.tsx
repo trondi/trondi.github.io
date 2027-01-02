@@ -17,7 +17,7 @@ import { GOODS, type SellKey, buy, sell, sellables } from "./shop";
 import { SNOWMAN_QUESTIONS, SNOWMEN, type SnowmanId, snowmanLines } from "./snowman";
 import { WEATHER_PLACE, WEATHER_TTL, type Weather, fetchWeather } from "./weather";
 import {
-  type GiftItem, type GiftResult, MAX_HEARTS, RESIDENTS, chatLines, giveGift, greet, npcState, recordTalk, shuffled,
+  type GiftItem, type GiftResult, MAX_HEARTS, RESIDENTS, chatLines, giftsLeft, giveGift, greet, npcState, recordTalk, shuffled,
 } from "./residents";
 import {
   FLOWER_STAGE_LABEL, GLASSES, HAIR_COLORS, HATS, NECKS, PANTS_COLORS, SHIRT_COLORS, TOPS, canWear, unlockHint,
@@ -326,7 +326,7 @@ export function IslandGame({ posts }: { posts: IslandPost[] }) {
 
   const closePanel = useCallback(() => {
     setPanel((p) => {
-      if (p?.kind === "npc") handleRef.current?.endDialog();
+      if (p?.kind === "npc" || p?.kind === "snowman") handleRef.current?.endDialog();
       if (p?.kind === "wardrobe") {
         // 저장하지 않고 닫으면 원래 모습으로
         if (save?.look) handleRef.current?.setLook(save.look, false);
@@ -795,9 +795,12 @@ function PanelBody({
               <button type="button" className={secondary} onClick={() => go({ view: "tip" })}>
                 🏝️ 섬 이야기
               </button>
-              <button type="button" className={secondary} onClick={() => go({ view: "gift", gift: undefined })}>
-                🎁 선물 주기
-              </button>
+              {/* 하루에 두 번까지 — 오늘 몫을 다 받으면 메뉴에서 뺀다 */}
+              {save && giftsLeft(save, r.id, new Date()) > 0 && (
+                <button type="button" className={secondary} onClick={() => go({ view: "gift", gift: undefined })}>
+                  🎁 선물 주기
+                </button>
+              )}
               {rec && (
                 <button type="button" className={secondary} onClick={() => go({ view: "rec" })}>
                   📖 글 추천

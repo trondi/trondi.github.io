@@ -74,11 +74,22 @@ export type GiftResult = { line: string; heart: boolean; reward: number; given: 
 const REWARDS: Record<number, number> = { 1: 2, 2: 3, 3: 3, 4: 4, 5: 5 };
 
 /** 선물에 대한 반응을 정하고 저장 데이터를 바꾼다 (save를 직접 고친다) */
+/** 주민마다 하루에 받는 선물 수 */
+export const GIFTS_PER_DAY = 2;
+
+/** 오늘 이 주민에게 더 줄 수 있는 선물 수 */
+export function giftsLeft(save: IslandSave, id: string, now: Date) {
+  const st = npcState(save, id);
+  const used = st.lastGift === dayKey(now) ? st.giftsToday ?? 1 : 0;
+  return Math.max(0, GIFTS_PER_DAY - used);
+}
+
 export function giveGift(r: Resident, save: IslandSave, item: GiftItem, now: Date): GiftResult {
   const st = { ...npcState(save, r.id) };
   const today = dayKey(now);
   const none = (line: string): GiftResult => ({ line, heart: false, reward: 0, given: false });
-  if (st.lastGift === today) return none(r.already);
+  if (giftsLeft(save, r.id, now) <= 0) return none(r.already);
+  const usedToday = st.lastGift === today ? st.giftsToday ?? 1 : 0;
   let species = null;
   if (item.kind === "apple") {
     if (save.bag.apple <= 0) return none("어라, 사과가 없는걸?");
@@ -94,6 +105,7 @@ export function giveGift(r: Resident, save: IslandSave, item: GiftItem, now: Dat
   }
   const { line, heart } = r.react(item, species);
   st.lastGift = today;
+  st.giftsToday = usedToday + 1;
   let reward = 0;
   if (heart && st.hearts < MAX_HEARTS) {
     st.hearts += 1;
