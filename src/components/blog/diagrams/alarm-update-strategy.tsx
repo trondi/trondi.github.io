@@ -122,7 +122,7 @@ export function AlarmUpdateStrategyDiagram() {
     <div className="flex flex-col items-center gap-2">
       {/* Diamond decision node */}
       <div className="max-w-[200px] rounded-xl border border-violet-500/40 bg-violet-500/10 px-4 py-2 text-center">
-        <div className="whitespace-pre-line text-[11px] font-semibold text-violet-300">{step.question}</div>
+        <div className="whitespace-pre-line text-[11px] font-semibold text-violet-700 dark:text-violet-300">{step.question}</div>
       </div>
       {/* YES / NO branches */}
       <div className="flex items-start gap-6">
@@ -136,6 +136,44 @@ export function AlarmUpdateStrategyDiagram() {
         </div>
       </div>
     </div>
+  );
+
+  /** 좁은 화면용. 질문을 위에서 아래로 늘어놓고, 끝나는 갈래는 질문 바로 아래에 붙인다. */
+  const renderList = (steps: Step[]) => (
+    <ol className="space-y-2">
+      {steps.map((step) => {
+        const branches = [
+          { answer: "YES", color: "text-emerald-400", target: step.yes },
+          { answer: "NO", color: "text-red-400", target: step.no },
+        ];
+        const next = branches.find(({ target }) => typeof target === "string");
+
+        return (
+          <li key={step.id}>
+            <div className="rounded-xl border border-violet-500/40 bg-violet-500/10 p-3">
+              <div className="text-center text-xs font-semibold text-violet-700 dark:text-violet-300">{step.question}</div>
+              {branches.map(
+                ({ answer, color, target }) =>
+                  typeof target !== "string" && (
+                    <div key={answer} className="mt-2 flex items-center gap-2 border-t border-violet-500/20 pt-2">
+                      <span className={`w-11 shrink-0 text-[11px] font-bold ${color}`}>{answer} →</span>
+                      <span
+                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${getLeafBorder(target.color)} ${target.color}`}
+                      >
+                        {target.label}
+                      </span>
+                      {target.reason && (
+                        <span className="text-[11px] leading-4 text-muted-foreground">{target.reason}</span>
+                      )}
+                    </div>
+                  ),
+              )}
+            </div>
+            {next && <div className={`pt-2 text-center text-[11px] font-bold ${next.color}`}>{next.answer} ↓</div>}
+          </li>
+        );
+      })}
+    </ol>
   );
 
   const rootStep = scenario.steps[0];
@@ -167,12 +205,11 @@ export function AlarmUpdateStrategyDiagram() {
         <div className="mb-4 text-center text-xs text-muted-foreground">
           {scenario.label}
         </div>
-        <div className="flex justify-center">
-          {renderStep(rootStep, scenario.steps)}
-        </div>
+        <div className="md:hidden">{renderList(scenario.steps)}</div>
+        <div className="hidden justify-center md:flex">{renderStep(rootStep, scenario.steps)}</div>
 
         {/* Legend */}
-        <div className="mt-6 grid grid-cols-3 gap-2 border-t border-border pt-4">
+        <div className="mt-6 grid gap-2 sm:grid-cols-3 border-t border-border pt-4">
           <LegendItem
             label="FULL_REFRESH"
             color="text-red-400 border-red-500/30 bg-red-500/5"

@@ -51,7 +51,7 @@ export function Pm2ConceptsDiagram() {
   return (
     <div className="my-2 overflow-hidden rounded-2xl border border-border bg-secondary/20">
       {/* Mode toggle */}
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3">
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-muted-foreground">exec_mode:</span>
           {(["fork", "cluster"] as Mode[]).map((m) => (
