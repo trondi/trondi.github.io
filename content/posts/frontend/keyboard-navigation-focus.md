@@ -1,5 +1,5 @@
 ---
-title: "키보드 내비게이션과 포커스 관리 — tabIndex, focus-visible, aria 실무 패턴"
+title: "키보드 내비게이션과 포커스 관리: tabIndex, focus-visible, aria 실무 패턴"
 date: "2026-04-19"
 summary: "마우스 없이도 동작하는 UI를 만들기 위해 알아야 할 tabIndex 규칙, 포커스 트랩, focus-visible, aria 속성 실무 패턴을 정리했다."
 category: "Frontend"
@@ -47,9 +47,9 @@ featured: false
 
 ---
 
-## 포커스 트랩 — 모달에서 Tab이 밖으로 나가지 않게
+## 포커스 트랩: 모달에서 Tab이 밖으로 나가지 않게
 
-모달이 열렸을 때 Tab을 눌러도 배경 요소에 포커스가 가면 안 된다. 이를 포커스 트랩이라 한다.
+모달이 열렸을 때 Tab을 눌러도 배경 요소에 포커스가 가면 안 된다. 이렇게 막는 것을 포커스 트랩이라고 한다.
 
 ```tsx
 function trapFocus(container: HTMLElement) {
@@ -79,7 +79,7 @@ function trapFocus(container: HTMLElement) {
 
 React에서는 직접 구현하기보다 `@radix-ui/react-focus-trap`이나 headless UI 라이브러리를 쓰는 것이 낫다. 엣지 케이스가 많다.
 
-모달이 열릴 때는 모달 내 첫 번째 포커스 가능 요소(또는 모달 컨테이너 자체)로 포커스를 이동시키고, 닫힐 때는 모달을 열었던 트리거 요소로 포커스를 돌려줘야 한다.
+모달이 열릴 때는 모달 안의 첫 번째 포커스 가능 요소(또는 모달 컨테이너 자체)로 포커스를 옮겨야 한다. 모달이 닫힐 때는 모달을 열었던 트리거 요소로 포커스를 돌려줘야 한다.
 
 ```tsx
 function Modal({ isOpen, onClose, triggerRef }) {
@@ -103,9 +103,9 @@ function Modal({ isOpen, onClose, triggerRef }) {
 
 ---
 
-## focus-visible — 포커스 링을 마우스 클릭 때는 숨기기
+## focus-visible: 포커스 링을 마우스 클릭 때는 숨기기
 
-마우스로 버튼을 클릭할 때 파란 포커스 링이 보이는 것은 보통 의도하지 않은 동작이다. 그렇다고 `outline: none`으로 아예 없애면 키보드 사용자가 현재 포커스 위치를 알 수 없다.
+마우스로 버튼을 클릭했는데 파란 포커스 링이 보인다면, 보통은 의도하지 않은 동작이다. 그렇다고 `outline: none`으로 아예 없애면 키보드 사용자가 현재 포커스 위치를 알 수 없다.
 
 ```css
 /* 나쁜 예 — 키보드 사용자에게도 포커스 링이 사라짐 */
@@ -124,7 +124,7 @@ button:focus:not(:focus-visible) {
 }
 ```
 
-`:focus-visible`은 브라우저가 키보드 탐색 중이라고 판단할 때만 적용된다. 마우스 클릭 시에는 적용되지 않는다.
+`:focus-visible`은 브라우저가 키보드 탐색 중이라고 판단할 때만 적용된다. 마우스로 클릭할 때는 적용되지 않는다.
 
 ---
 
@@ -166,9 +166,9 @@ ARIA(Accessible Rich Internet Applications)는 시맨틱 HTML로 표현하기 �
 </ul>
 ```
 
-### aria-live — 동적 콘텐츠 알림
+### aria-live: 동적 콘텐츠 알림
 
-Ajax로 변경된 콘텐츠를 스크린 리더가 자동으로 읽게 한다.
+Ajax로 바뀐 콘텐츠를 스크린 리더가 자동으로 읽게 한다.
 
 ```tsx
 // polite: 현재 읽는 것이 끝난 후 알림

@@ -1,5 +1,5 @@
 ---
-title: "TCP, UDP, 그리고 QUIC — HTTP를 실어 나르는 전송 계층"
+title: "TCP, UDP, 그리고 QUIC: HTTP를 실어 나르는 전송 계층"
 date: "2026-06-05"
 summary: "HTTP/3가 TCP 대신 QUIC을 쓴다고 했는데, 그 아래의 전송 계층은 어떻게 다른가. 연결 지향의 TCP, 가벼운 UDP, 그리고 UDP 위에 신뢰성과 암호화를 얹은 QUIC을 정리했다."
 category: "Network"
@@ -20,7 +20,7 @@ HTTP, TLS는 결국 데이터를 상대에게 "어떻게든 보내야" 한다. �
 
 ---
 
-## TCP — 신뢰성을 보장하는 연결
+## TCP: 신뢰성을 보장하는 연결
 
 TCP(Transmission Control Protocol)는 **연결 지향**이고 **신뢰성**을 보장한다.
 
@@ -30,13 +30,13 @@ TCP(Transmission Control Protocol)는 **연결 지향**이고 **신뢰성**을 �
 
 웹, 파일 전송처럼 **데이터가 정확히, 빠짐없이** 도착해야 하는 경우에 쓴다. HTTP/1.1과 HTTP/2가 TCP 위에서 동작한다.
 
-### TCP의 약점 — Head-of-Line 블로킹
+### TCP의 약점: Head-of-Line 블로킹
 
 신뢰성에는 대가가 있다. 패킷 하나가 유실되면, TCP는 그 패킷이 재전송돼 도착할 때까지 **뒤따라온 패킷들도 애플리케이션에 넘기지 않고 기다린다**. 순서를 보장해야 하기 때문이다. HTTP/2가 한 연결에 여러 요청을 멀티플렉싱해도, TCP 레벨에서 이 막힘(HOL 블로킹)이 생기면 모든 스트림이 함께 밀린다.
 
 ---
 
-## UDP — 빠르지만 보장하지 않는다
+## UDP: 빠르지만 보장하지 않는다
 
 UDP(User Datagram Protocol)는 정반대다. **비연결**이고 **신뢰성을 보장하지 않는다.**
 
@@ -55,7 +55,7 @@ UDP(User Datagram Protocol)는 정반대다. **비연결**이고 **신뢰성을 
 
 ---
 
-## QUIC — UDP 위에 신뢰성과 암호화를 얹다
+## QUIC: UDP 위에 신뢰성과 암호화를 얹다
 
 여기서 QUIC이 등장한다. QUIC은 **UDP 위에 직접** 신뢰성·순서·암호화를 구현한 프로토콜이다. TCP를 버리되, TCP가 주던 보장은 애플리케이션 레벨에서 다시 만든다.
 
@@ -86,6 +86,6 @@ HTTP/3:  애플리케이션 → QUIC(내장 TLS 1.3) → UDP → IP
 
 ## 참고 문서
 
-- [MDN — TCP](https://developer.mozilla.org/en-US/docs/Glossary/TCP)
-- [Cloudflare — What is QUIC?](https://www.cloudflare.com/learning/performance/what-is-quic/)
-- [RFC 9000 — QUIC: A UDP-Based Multiplexed and Secure Transport](https://datatracker.ietf.org/doc/html/rfc9000)
+- [MDN: TCP](https://developer.mozilla.org/en-US/docs/Glossary/TCP)
+- [Cloudflare: What is QUIC?](https://www.cloudflare.com/learning/performance/what-is-quic/)
+- [RFC 9000: QUIC: A UDP-Based Multiplexed and Secure Transport](https://datatracker.ietf.org/doc/html/rfc9000)

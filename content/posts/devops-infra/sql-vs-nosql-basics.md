@@ -1,5 +1,5 @@
 ---
-title: "SQL vs NoSQL — 무엇이 다르고 언제 무엇을 고르나"
+title: "SQL vs NoSQL: 무엇이 다르고 언제 무엇을 고르나"
 date: "2026-06-21"
 summary: "관계형(SQL)과 NoSQL의 차이를 데이터 저장 방식부터 비교하고, SQLite·Postgres·MongoDB·Firestore가 각각 어디에 속하는지, 댓글 같은 실제 기능엔 무엇이 맞는지 정리했다."
 category: "DevOps · Infra"
@@ -12,7 +12,7 @@ tags:
 featured: false
 ---
 
-# SQL vs NoSQL — 무엇이 다르고 언제 무엇을 고르나
+# SQL vs NoSQL: 무엇이 다르고 언제 무엇을 고르나
 
 블로그에 댓글 기능을 붙일 DB를 고를 때 "SQL이냐 NoSQL이냐"를 다시 짚게 됐다. 이름은 익숙한데 막상 "뭐가 다르냐"를 한 줄로 답하기 애매한 주제라, 기초부터 정리한다.
 
@@ -29,7 +29,7 @@ featured: false
 
 ## 저장 방식의 차이
 
-### SQL (관계형) — 엑셀 표처럼
+### SQL (관계형): 엑셀 표처럼
 
 컬럼이 미리 정해진 표에 행 단위로 저장한다.
 
@@ -45,7 +45,7 @@ comments 테이블
 
 → PostgreSQL, MySQL, SQLite
 
-### NoSQL (문서형) — JSON 덩어리처럼
+### NoSQL (문서형): JSON 덩어리처럼
 
 스키마가 고정되지 않은 JSON 문서를 그대로 넣는다. 문서마다 모양이 달라도 된다.
 
@@ -76,7 +76,7 @@ comments 테이블
 
 ---
 
-## "DB 없이 SQL"? — SQLite의 위치
+## "DB 없이 SQL"?: SQLite의 위치
 
 자주 헷갈리는 지점. **SQLite**는 SQL 문법을 그대로 쓰지만 **별도 DB 서버 프로세스가 없다.** 파일 하나가 곧 DB이고, 라이브러리가 그 파일을 직접 읽고 쓴다.
 
@@ -85,7 +85,7 @@ comments 테이블
 SQLite:                   파일 하나(app.db)가 DB. 서버 없음, 라이브러리가 처리
 ```
 
-그래서 Cloudflare D1, Turso 같은 서비스가 "서버 관리 없이 SQLite를 클라우드에서" 제공한다 — "DB 없이 SQL 쓰는 느낌"에 가장 가깝다. 단, SQLite도 결국 **쓰기를 받아줄 어딘가**는 필요하다. 데이터를 저장할 곳이 0이면 SQL이든 NoSQL이든 불가능하다.
+그래서 Cloudflare D1, Turso 같은 서비스가 "서버 관리 없이 SQLite를 클라우드에서" 제공한다. "DB 없이 SQL 쓰는 느낌"에 가장 가깝다. 단, SQLite도 결국 **쓰기를 받아줄 어딘가**는 필요하다. 데이터를 저장할 곳이 0이면 SQL이든 NoSQL이든 불가능하다.
 
 ---
 
@@ -103,7 +103,7 @@ SQLite:                   파일 하나(app.db)가 DB. 서버 없음, 라이브�
 
 ---
 
-## 실제 선택 — 댓글엔 SQL
+## 실제 선택: 댓글엔 SQL
 
 블로그 댓글/조회수/방명록엔 **SQL(PostgreSQL, Supabase)**을 골랐다.
 

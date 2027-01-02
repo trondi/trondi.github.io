@@ -1,5 +1,5 @@
 ---
-title: "URL을 상태로 쓰는 패턴 — searchParams로 필터·페이지네이션 관리하기"
+title: "URL을 상태로 쓰는 패턴: searchParams로 필터·페이지네이션 관리하기"
 date: "2026-04-19"
 summary: "필터, 정렬, 페이지네이션 같은 UI 상태를 useState 대신 URL searchParams에 저장하면 뭐가 좋은지, Next.js App Router 기준으로 구체적인 패턴을 정리했다."
 category: "Frontend"
@@ -13,7 +13,7 @@ featured: false
 
 # URL을 상태로 쓰는 패턴
 
-검색 필터를 적용하고 뒤로 가기를 눌렀을 때 필터가 초기화되는 경험이 있다. 또는 특정 필터 조합을 다른 사람에게 공유하고 싶은데 URL이 달라지지 않아 불가능한 경우도 있다. 이 문제의 해결책은 UI 상태를 URL에 저장하는 것이다.
+검색 필터를 적용하고 뒤로 가기를 눌렀더니 필터가 초기화된 경험이 있다. 또는 특정 필터 조합을 다른 사람에게 공유하고 싶은데, URL이 바뀌지 않아서 공유할 수 없는 경우도 있다. 이런 문제는 UI 상태를 URL에 저장하면 해결된다.
 
 ---
 
@@ -28,12 +28,12 @@ const [page, setPage] = useState(1);
 // /posts?category=react&page=2
 ```
 
-URL에 저장하면 얻는 것들:
+URL에 저장하면 다음을 얻는다.
 
-- **공유 가능** — URL만 보내면 같은 상태 재현
-- **뒤로 가기 동작** — 브라우저 히스토리에 상태 변화가 기록됨
-- **새로고침 유지** — 페이지 리로드 후에도 상태 보존
-- **서버 렌더링** — 서버에서 searchParams를 읽어 초기 데이터 fetch 가능
+- **공유 가능**: URL만 보내면 같은 상태를 재현할 수 있다.
+- **뒤로 가기 동작**: 브라우저 히스토리에 상태 변화가 기록된다.
+- **새로고침 유지**: 페이지를 다시 불러온 뒤에도 상태가 보존된다.
+- **서버 렌더링**: 서버에서 searchParams를 읽어 초기 데이터를 fetch할 수 있다.
 
 ---
 
@@ -115,7 +115,7 @@ export function CategoryFilter({ categories }: { categories: string[] }) {
 
 ---
 
-## URL 업데이트 — push vs replace
+## URL 업데이트: push vs replace
 
 ```tsx
 // push: 히스토리에 추가 (뒤로 가기로 이전 상태로 돌아갈 수 있음)
@@ -125,13 +125,13 @@ router.push(`${pathname}?${params.toString()}`);
 router.replace(`${pathname}?${params.toString()}`);
 ```
 
-**필터/정렬 변경** — 매번 히스토리를 쌓으면 뒤로 가기를 여러 번 눌러야 해서 불편하다. `replace`가 적합하다.
+**필터/정렬 변경**: 바꿀 때마다 히스토리를 쌓으면 뒤로 가기를 여러 번 눌러야 해서 불편하다. `replace`가 적합하다.
 
-**페이지 이동** — 이전 페이지로 돌아가는 것이 의미 있다. `push`가 적합하다.
+**페이지 이동**: 이전 페이지로 돌아가는 것이 의미 있다. `push`가 적합하다.
 
 ---
 
-## 공통 유틸 — searchParams 조작 헬퍼
+## 공통 유틸: searchParams 조작 헬퍼
 
 ```tsx
 // hooks/useUrlState.ts

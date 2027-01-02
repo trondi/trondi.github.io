@@ -1,5 +1,5 @@
 ---
-title: "SSE 알람으로 테이블을 실시간 업데이트하는 법 — SharedWorker + React Query 캐시 전략"
+title: "SSE 알람으로 테이블을 실시간 업데이트하는 법: SharedWorker + React Query 캐시 전략"
 date: "2026-04-27"
 summary: "SSE로 수신한 알람을 SharedWorker에서 받아 배칭하고, FULL_REFRESH와 ROW_UPDATE 두 전략으로 분기해 React Query 캐시를 직접 업데이트하는 설계를 파헤쳤다."
 category: "React / Next.js"
@@ -43,7 +43,7 @@ alarm-data-flow
 
 ---
 
-## SharedWorker — SSE 연결을 탭 간 공유
+## SharedWorker: SSE 연결을 탭 간 공유
 
 같은 오리진의 탭이 여러 개 열려 있어도 SSE 연결은 하나다. SharedWorker 덕분이다.
 
@@ -62,7 +62,7 @@ port.onmessage = (event) => {
 
 ---
 
-## 알람 수신 — pageType 필터링과 pendingQueue
+## 알람 수신: pageType 필터링과 pendingQueue
 
 알람이 도착하면 가장 먼저 이 컴포넌트가 처리해야 하는 알람인지 판단한다.
 
@@ -80,7 +80,7 @@ if (pageType === ALARM_PAGE_TYPE.CNTR && isCntrAlarm) isRelevant = true; // Cntr
 
 ---
 
-## 전략 결정 — FULL_REFRESH vs ROW_UPDATE
+## 전략 결정: FULL_REFRESH vs ROW_UPDATE
 
 큐를 분석해 두 전략 중 하나를 결정한다.
 
@@ -128,7 +128,7 @@ if (cntrRow) relevantCntrRowsMap.set(alarmKey, cntrRow);
 
 ---
 
-## 타이밍 제어 — 스로틀과 디바운스를 직접 구현
+## 타이밍 제어: 스로틀과 디바운스를 직접 구현
 
 ```
 알람 수신
@@ -156,7 +156,7 @@ if (pendingQueue.current.size > 0) {
 
 ---
 
-## ROW_UPDATE 실행 — React Query 캐시 직접 교체
+## ROW_UPDATE 실행: React Query 캐시 직접 교체
 
 ```ts
 // alarmUpdateUtils.ts
@@ -195,7 +195,7 @@ async function executeCntrPartialUpdate(relevantCntrRowsMap, ...) {
 alarm-querykey-map
 ```
 
-### HostTable — HOST 페이지 메인 테이블
+### HostTable: HOST 페이지 메인 테이블
 
 ```ts
 useAlarmHandler(ALARM_PAGE_TYPE.HOST, rerender, currentPageIds);
@@ -205,7 +205,7 @@ useAlarmHandler(ALARM_PAGE_TYPE.HOST, rerender, currentPageIds);
 
 `queryKey`를 전달하지 않으면 `HOST_LIST`로 시작하는 **모든** 쿼리를 업데이트한다.
 
-### CntrTable — 컨테이너 메인 테이블
+### CntrTable: 컨테이너 메인 테이블
 
 ```ts
 useAlarmHandler(ALARM_PAGE_TYPE.CNTR, rerender, currentPageIds);
@@ -222,7 +222,7 @@ const data = cachedData || propData;
 
 `setQueryData`가 캐시를 바꾸면 `useQuery`를 구독 중인 부모가 리렌더되고, 그 결과가 `propData`로 내려온다. `cachedData`도 동시에 최신값이 되므로 항상 최신 데이터를 보여준다.
 
-### HostExpandRow — 호스트 확장 행의 컨테이너 목록
+### HostExpandRow: 호스트 확장 행의 컨테이너 목록
 
 ```ts
 useAlarmHandler(

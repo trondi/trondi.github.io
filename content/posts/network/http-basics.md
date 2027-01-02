@@ -1,5 +1,5 @@
 ---
-title: "HTTP 기초 — 메서드, 상태 코드, 헤더, 그리고 HTTP/1.1에서 3까지"
+title: "HTTP 기초: 메서드, 상태 코드, 헤더, 그리고 HTTP/1.1에서 3까지"
 date: "2026-06-05"
 summary: "DNS로 서버를 찾고 TLS로 터널을 만든 다음, 브라우저와 서버가 실제로 주고받는 약속이 HTTP다. 요청·응답 구조, 메서드와 상태 코드, 주요 헤더, 그리고 HTTP 버전의 변천을 정리했다."
 category: "Network"
@@ -55,7 +55,7 @@ Cache-Control: no-store         ┘
 
 ---
 
-## 메서드 — 무엇을 할 것인가
+## 메서드: 무엇을 할 것인가
 
 메서드는 그 요청의 의도를 나타낸다. 자주 쓰는 것은 다섯 개다.
 
@@ -74,7 +74,7 @@ Cache-Control: no-store         ┘
 
 ---
 
-## 상태 코드 — 결과가 어땠나
+## 상태 코드: 결과가 어땠나
 
 응답의 세 자리 숫자는 결과를 분류한다. 앞자리로 큰 갈래를 잡는다.
 
@@ -89,7 +89,7 @@ Cache-Control: no-store         ┘
 
 ---
 
-## 헤더 — 요청·응답에 붙는 메타데이터
+## 헤더: 요청·응답에 붙는 메타데이터
 
 헤더는 본문 외의 부가 정보를 담는다. 실무에서 자주 보는 것들만 추린다.
 
@@ -104,7 +104,7 @@ Cache-Control: no-store         ┘
 
 ---
 
-## 무상태를 메우는 법 — 쿠키와 토큰
+## 무상태를 메우는 법: 쿠키와 토큰
 
 HTTP는 무상태라 "이 사람이 방금 로그인한 그 사람"이라는 걸 기억하지 못한다. 그래서 로그인 후 발급한 식별자를 매 요청에 함께 보낸다.
 
@@ -115,7 +115,7 @@ HTTP는 무상태라 "이 사람이 방금 로그인한 그 사람"이라는 걸
 
 ---
 
-## HTTP 버전의 변천 — 1.1, 2, 3
+## HTTP 버전의 변천: 1.1, 2, 3
 
 같은 HTTP라도 "어떻게 실어 나르냐"는 계속 진화했다.
 
@@ -146,7 +146,7 @@ DNS로 찾고, TLS로 터널을 깔고, HTTP로 주고받는다. 이 세 글로 
 
 ## 참고 문서
 
-- [MDN — An overview of HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview)
-- [MDN — HTTP response status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)
-- [MDN — HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods)
-- [Cloudflare — HTTP/3 vs HTTP/2](https://www.cloudflare.com/learning/performance/http3-vs-http2/)
+- [MDN: An overview of HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview)
+- [MDN: HTTP response status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)
+- [MDN: HTTP request methods](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods)
+- [Cloudflare: HTTP/3 vs HTTP/2](https://www.cloudflare.com/learning/performance/http3-vs-http2/)

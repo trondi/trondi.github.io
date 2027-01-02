@@ -1,7 +1,7 @@
 ---
-title: "주소창에 naver.com을 치면 — DNS, IP, NAT의 기초"
+title: "주소창에 naver.com을 치면: DNS, IP, NAT의 기초"
 date: "2026-06-05"
-summary: "도메인 이름이 어떻게 IP로 바뀌고, 그 IP는 누가 어떻게 할당하며, 집 안의 여러 기기가 어떻게 공인 IP 하나를 나눠 쓰는지 — DNS·IP·NAT를 처음부터 정리했다."
+summary: "도메인 이름이 어떻게 IP로 바뀌고, 그 IP는 누가 어떻게 할당하며, 집 안의 여러 기기가 어떻게 공인 IP 하나를 나눠 쓰는지, DNS·IP·NAT를 처음부터 정리했다."
 category: "Network"
 tags:
   - Network
@@ -16,11 +16,11 @@ featured: false
 
 브라우저 주소창에 `naver.com`을 치고 엔터를 누르면 화면에 네이버가 뜬다. 너무 당연해서 그냥 넘기지만, 그 사이에는 "이름을 번호로 바꾸고, 그 번호의 컴퓨터를 찾아가고, 연결을 맺는" 여러 단계가 들어 있다.
 
-이 글은 그 첫 구간 — 이름이 주소가 되고, 주소를 찾아가기까지를 정리한다. 핵심 개념은 셋이다. 이름을 번호로 바꾸는 **DNS**, 그 번호인 **IP**, 그리고 집 안 기기들이 번호 하나를 나눠 쓰게 해주는 **NAT**. 받은 HTML을 화면에 그리는 다음 구간은 [브라우저 렌더링 파이프라인과 Chrome 동작 원리](/posts/browser-rendering-and-chrome-internals)에서 다룬다.
+이 글은 그 첫 구간을 다룬다. 이름이 주소로 바뀌고, 그 주소를 찾아가기까지의 과정이다. 핵심 개념은 셋이다. 이름을 번호로 바꾸는 **DNS**, 그 번호인 **IP**, 그리고 집 안 기기들이 번호 하나를 나눠 쓰게 해주는 **NAT**. 받은 HTML을 화면에 그리는 다음 구간은 [브라우저 렌더링 파이프라인과 Chrome 동작 원리](/posts/browser-rendering-and-chrome-internals)에서 다룬다.
 
 ---
 
-## 전체 그림 — 이름에서 화면까지
+## 전체 그림: 이름에서 화면까지
 
 먼저 큰 흐름을 한 번 보고 들어간다.
 
@@ -73,7 +73,7 @@ Recursive Resolver (보통 ISP 또는 8.8.8.8)
 
 ---
 
-## IP — 인터넷에서의 집 주소
+## IP: 인터넷에서의 집 주소
 
 IP 주소는 네트워크에서 각 컴퓨터를 가리키는 번호다. 가장 널리 쓰이는 IPv4는 `223.130.200.107`처럼 점으로 구분된 네 개의 숫자(각 0~255)로 표현된다.
 
@@ -123,7 +123,7 @@ IANA (ICANN 운영, 전 세계 최상위)
 
 ---
 
-## NAT — 공인 IP 하나를 여럿이 나눠 쓰기
+## NAT: 공인 IP 하나를 여럿이 나눠 쓰기
 
 집에는 기기가 여러 대인데 공유기가 받은 공인 IP는 보통 하나다. 이걸 가능하게 하는 것이 **NAT(Network Address Translation, 네트워크 주소 변환)**다.
 
@@ -138,7 +138,7 @@ IANA (ICANN 운영, 전 세계 최상위)
 
 동작은 이렇다. 내부 기기가 인터넷으로 패킷을 보내면, 공유기가 출발지 주소를 자기 공인 IP로 바꾸고, "이 응답은 어느 내부 기기·포트로 돌려줘야 하는지"를 매핑표에 적어둔다. 응답이 돌아오면 그 표를 보고 원래 기기에게 전달한다. 덕분에 집 안 기기가 100대여도 인터넷에는 공인 IP 하나로 나간다.
 
-NAT의 효과는 두 가지다. 첫째, **IPv4 절약** — 공인 IP 하나를 여러 기기가 공유한다. 둘째, **내부 기기 은닉** — 외부에서는 공유기만 보이고 내부 사설 IP는 직접 보이지 않아 일종의 보호막이 된다.
+NAT의 효과는 두 가지다. 첫째는 **IPv4 절약**이다. 공인 IP 하나를 여러 기기가 공유한다. 둘째는 **내부 기기 은닉**이다. 외부에서는 공유기만 보이고 내부 사설 IP는 직접 보이지 않아 일종의 보호막이 된다.
 
 ---
 
@@ -146,11 +146,11 @@ NAT의 효과는 두 가지다. 첫째, **IPv4 절약** — 공인 IP 하나를 
 
 이제 처음 그림을 개념과 함께 다시 본다. 주소창에 `naver.com`을 치면 이런 일이 순서대로 일어난다.
 
-1. **DNS 조회** — 캐시에 없으면 리졸버가 Root → TLD → 권한 서버를 거쳐 `naver.com`의 IP를 받아온다.
-2. **NAT 통과** — 내 노트북의 사설 IP에서 나간 패킷이 공유기에서 공인 IP로 변환된다.
-3. **TCP 연결 + TLS 핸드셰이크** — 그 IP의 서버와 연결을 맺고, HTTPS면 암호화 터널을 만든다.
-4. **HTTP 요청·응답** — 브라우저가 페이지를 요청하고 서버가 HTML을 돌려준다.
-5. **렌더링** — 받은 HTML을 파싱해 화면에 그린다.
+1. **DNS 조회**: 캐시에 없으면 리졸버가 Root → TLD → 권한 서버를 거쳐 `naver.com`의 IP를 받아온다.
+2. **NAT 통과**: 내 노트북의 사설 IP에서 나간 패킷이 공유기에서 공인 IP로 변환된다.
+3. **TCP 연결 + TLS 핸드셰이크**: 그 IP의 서버와 연결을 맺고, HTTPS면 암호화 터널을 만든다.
+4. **HTTP 요청·응답**: 브라우저가 페이지를 요청하고 서버가 HTML을 돌려준다.
+5. **렌더링**: 받은 HTML을 파싱해 화면에 그린다.
 
 이름을 번호로 바꾸고(DNS), 그 번호를 향해(IP), 집 밖으로 나가는(NAT) 이 세 가지가 맞물려야 비로소 서버에 닿는다.
 
@@ -169,8 +169,8 @@ NAT의 효과는 두 가지다. 첫째, **IPv4 절약** — 공인 IP 하나를 
 
 ## 참고 문서
 
-- [MDN — What is a domain name?](https://developer.mozilla.org/en-US/docs/Learn/Common_questions/Web_mechanics/What_is_a_domain_name)
-- [MDN — How the web works](https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/How_the_Web_works)
-- [Cloudflare — What is DNS?](https://www.cloudflare.com/learning/dns/what-is-dns/)
-- [RFC 1918 — Address Allocation for Private Internets](https://datatracker.ietf.org/doc/html/rfc1918)
-- [RFC 3022 — Traditional IP Network Address Translator (NAT)](https://datatracker.ietf.org/doc/html/rfc3022)
+- [MDN: What is a domain name?](https://developer.mozilla.org/en-US/docs/Learn/Common_questions/Web_mechanics/What_is_a_domain_name)
+- [MDN: How the web works](https://developer.mozilla.org/en-US/docs/Learn/Getting_started_with_the_web/How_the_Web_works)
+- [Cloudflare: What is DNS?](https://www.cloudflare.com/learning/dns/what-is-dns/)
+- [RFC 1918: Address Allocation for Private Internets](https://datatracker.ietf.org/doc/html/rfc1918)
+- [RFC 3022: Traditional IP Network Address Translator (NAT)](https://datatracker.ietf.org/doc/html/rfc3022)

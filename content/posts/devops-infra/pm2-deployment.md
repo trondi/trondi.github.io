@@ -70,7 +70,7 @@ pm2 delete my-app
 
 ---
 
-## ecosystem.config.js — 설정 파일로 관리
+## ecosystem.config.js: 설정 파일로 관리
 
 여러 설정을 코드로 관리하는 것이 핵심이다. 프로젝트 루트에 `ecosystem.config.js`를 만든다.
 

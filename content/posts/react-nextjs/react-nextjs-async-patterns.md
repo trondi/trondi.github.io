@@ -1,5 +1,5 @@
 ---
-title: "React와 Next.js에서의 동기와 비동기 — useEffect부터 Server Components까지"
+title: "React와 Next.js에서의 동기와 비동기: useEffect부터 Server Components까지"
 date: "2026-05-16"
 summary: "React 렌더링이 왜 동기인지부터 useEffect, Suspense, Server Components, Next.js fetch 캐시까지 React 생태계의 비동기 모델을 정리하고 실무에서 자주 만나는 함정을 함께 다룬다."
 category: "React / Next.js"
@@ -12,11 +12,11 @@ tags:
 featured: false
 ---
 
-# React와 Next.js에서의 동기와 비동기 — useEffect부터 Server Components까지
+# React와 Next.js에서의 동기와 비동기: useEffect부터 Server Components까지
 
-JavaScript의 동기/비동기를 어느 정도 이해해도, React를 쓰면 곧장 새로운 의문이 생긴다. 렌더 함수 안에서 `await`을 못 쓰는 이유, `useEffect`로 fetch를 하면 두 번 실행되는 이유, Server Components에서는 `async` 컴포넌트가 자연스럽게 동작하는 이유 같은 것들이다.
+JavaScript의 동기/비동기를 어느 정도 이해해도, React를 쓰면 곧장 새로운 의문이 생긴다. 렌더 함수 안에서 `await`을 왜 못 쓰는지, `useEffect`로 fetch를 하면 왜 두 번 실행되는지, Server Components에서는 왜 `async` 컴포넌트가 자연스럽게 동작하는지 같은 것들이다.
 
-이 글은 [JavaScript 동기와 비동기 — 이벤트 루프부터 async/await까지](/posts/js-sync-async-basics)의 후속편이다. JS 런타임에서 만들어진 비동기 모델이 React의 렌더링 사이클, Suspense, Server Components, Next.js의 데이터 fetching 위에 어떻게 얹히는지 정리한다.
+이 글은 [JavaScript 동기와 비동기: 이벤트 루프부터 async/await까지](/posts/js-sync-async-basics)의 후속편이다. JS 런타임에서 만들어진 비동기 모델이 React의 렌더링 사이클, Suspense, Server Components, Next.js의 데이터 fetching 위에 어떻게 얹히는지 정리한다.
 
 ---
 
@@ -33,7 +33,7 @@ function User({ id }: { id: string }) {
 
 여기서 `await fetchUser(id)` 같은 코드를 쓰고 싶을 수 있다. 하지만 클라이언트 컴포넌트는 `async function`이 될 수 없다. 렌더 함수가 Promise를 반환하면 React는 그것을 자식 트리로 렌더하지 못한다.
 
-이유는 단순하다. React는 **렌더링이 가능한 한 빠르고, 일관되고, 중단/재시도 가능한 동기 계산이어야 한다**고 본다. 같은 입력이면 같은 출력이 나와야 하고, 중간에 비동기 대기가 끼면 그 보장이 깨진다.
+이유는 단순하다. React는 **렌더링이 가능한 한 빠르고, 일관되고, 중단하고 다시 시도할 수 있는 동기 계산이어야 한다**고 본다. 같은 입력이면 같은 출력이 나와야 하고, 중간에 비동기 대기가 끼면 그 보장이 깨진다.
 
 그래서 React는 비동기를 렌더 함수 밖으로 밀어낸다. 두 가지 큰 방향이 있다.
 
@@ -63,7 +63,7 @@ function UserView({ id }: { id: string }) {
 }
 ```
 
-`useEffect`는 렌더 결과가 커밋된 뒤 실행된다. 즉 화면이 한 번 그려진 다음에 fetch가 시작된다. 이 “렌더 → 커밋 → effect” 흐름이 React 클라이언트 비동기의 기본 구조다.
+`useEffect`는 렌더 결과가 커밋된 뒤 실행된다. 즉 화면이 한 번 그려진 다음에 fetch가 시작된다. 렌더, 커밋, effect로 이어지는 이 흐름이 React 클라이언트 비동기의 기본 구조다.
 
 ### effect 자체는 async 함수가 될 수 없다
 
@@ -88,11 +88,11 @@ useEffect(() => {
 }, []);
 ```
 
-이 패턴이 React 공식 문서에서도 권장된다. 참고: [React — You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
+React 공식 문서도 이 패턴을 권장한다. 참고: [React: You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
 
 ### Strict Mode와 두 번 실행되는 effect
 
-개발 모드에서 effect가 두 번 실행되는 것을 본 경험이 있을 것이다. React 18부터 `<React.StrictMode>`는 마운트 시 effect를 일부러 “mount → unmount → mount”로 한 번 더 돌린다. **cleanup을 제대로 하지 않은 effect를 빨리 드러내기 위한 의도**다.
+개발 모드에서 effect가 두 번 실행되는 것을 본 적이 있을 것이다. React 18부터 `<React.StrictMode>`는 마운트 시 effect를 일부러 mount, unmount, mount 순서로 한 번 더 돌린다. **cleanup을 제대로 하지 않은 effect를 빨리 드러내려는 의도**다.
 
 즉 두 번 실행은 버그가 아니라 검사다. 두 번 호출돼도 안전하려면 cleanup이 필요하다.
 
@@ -127,7 +127,7 @@ useEffect(() => {
 }, [id]);
 ```
 
-`useEffect`에서 fetch를 직접 다룰 때는 이 두 가지 — cleanup과 race 가드 — 가 거의 항상 필요하다. 그래서 실무에서는 보통 [SWR](https://swr.vercel.app/)이나 [TanStack Query](https://tanstack.com/query) 같은 라이브러리에 위임한다.
+`useEffect`에서 fetch를 직접 다룰 때는 cleanup과 race 가드, 이 두 가지가 거의 항상 필요하다. 그래서 실무에서는 보통 [SWR](https://swr.vercel.app/)이나 [TanStack Query](https://tanstack.com/query) 같은 라이브러리에 위임한다.
 
 ---
 
@@ -176,13 +176,13 @@ function UserView({ id }: { id: string }) {
 
 `use(promise)`는 Promise가 settled되기 전이면 컴포넌트를 “일시 중단”시키고, 가장 가까운 Suspense의 fallback이 보이게 한다. resolve되면 그 값을 들고 다시 렌더된다.
 
-이 구조는 콜백/effect를 거치지 않고도 “렌더 → 데이터 대기 → 다시 렌더”를 React가 직접 다룰 수 있게 해 준다. 다만 클라이언트에서 `use(fetch(...))`를 그냥 쓰면 매 렌더마다 새 Promise가 만들어지므로, **캐싱이 있는 Promise**를 넘겨야 한다. 보통은 데이터 라이브러리나 Server Components가 그 역할을 한다.
+이 구조는 콜백이나 effect를 거치지 않고도 렌더하고, 데이터를 기다리고, 다시 렌더하는 흐름을 React가 직접 다룰 수 있게 해 준다. 다만 클라이언트에서 `use(fetch(...))`를 그냥 쓰면 매 렌더마다 새 Promise가 만들어지므로, **캐싱이 있는 Promise**를 넘겨야 한다. 보통은 데이터 라이브러리나 Server Components가 그 역할을 한다.
 
-참고: [React — `use`](https://react.dev/reference/react/use), [React — Suspense](https://react.dev/reference/react/Suspense)
+참고: [React: `use`](https://react.dev/reference/react/use), [React: Suspense](https://react.dev/reference/react/Suspense)
 
 ---
 
-## Server Components — async 컴포넌트가 가능한 이유
+## Server Components: async 컴포넌트가 가능한 이유
 
 App Router의 Server Components(RSC)에서는 컴포넌트 자체가 `async`일 수 있다.
 
@@ -200,13 +200,13 @@ Server Components는 서버에서 한 번 실행되고, 그 결과(직렬화 가
 
 다시 말하면 RSC는 렌더 자체를 비동기로 만들지 않는다. **렌더의 “데이터 준비 단계”를 서버 쪽으로 옮긴다**는 표현이 더 정확하다. 클라이언트의 렌더는 여전히 동기다.
 
-Next.js 공식 문서도 Server Components를 “서버에서 fetch와 렌더를 함께 처리하고, 결과를 클라이언트로 보내는 모델”로 설명한다. 참고: [Next.js — Server Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
+Next.js 공식 문서도 Server Components를 “서버에서 fetch와 렌더를 함께 처리하고, 결과를 클라이언트로 보내는 모델”로 설명한다. 참고: [Next.js: Server Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
 
 ---
 
 ## 'use client'와 비동기 경계
 
-App Router에서 `'use client'`는 “여기서부터 클라이언트 컴포넌트”라는 경계다. 이 경계 위쪽(서버)에서는 `async` 컴포넌트와 `await fetch`가 자유롭지만, 경계 아래(클라이언트)에서는 다시 `useEffect`/`useState`/`use()` 같은 클라이언트 비동기 도구로 돌아간다.
+App Router에서 `'use client'`는 “여기서부터 클라이언트 컴포넌트”라는 경계다. 이 경계 위쪽(서버)에서는 `async` 컴포넌트와 `await fetch`를 자유롭게 쓸 수 있다. 반면 경계 아래(클라이언트)에서는 다시 `useEffect`, `useState`, `use()` 같은 클라이언트 비동기 도구로 돌아간다.
 
 ```tsx
 // app/page.tsx (Server Component)
@@ -226,7 +226,7 @@ export default function UserPanel({ users }) {
 }
 ```
 
-이 구조에서 “서버에서 미리 fetch한 데이터”와 “클라이언트에서 상호작용으로 변하는 상태”가 자연스럽게 분리된다. 가능한 한 fetch는 서버로 올리고, 클라이언트에는 상호작용에 필요한 최소한만 두는 것이 RSC의 기본 사용법이다.
+이 구조에서는 서버에서 미리 fetch한 데이터와 클라이언트에서 상호작용으로 변하는 상태가 자연스럽게 분리된다. 가능한 한 fetch는 서버로 올리고, 클라이언트에는 상호작용에 필요한 최소한만 두는 것이 RSC의 기본 사용법이다.
 
 ---
 
@@ -251,7 +251,7 @@ const res = await fetch("https://api.example.com/users", {
 
 여기서 중요한 점은 “이 fetch는 같은 렌더 트리 안에서 중복 호출돼도 한 번만 나간다”는 것이다. App Router는 동일 URL과 옵션을 가진 fetch 호출을 자동으로 메모이제이션한다. 그래서 여러 컴포넌트에서 같은 데이터를 따로 부르도록 코드를 짜도 네트워크 비용이 늘지 않는다.
 
-참고: [Next.js — fetch](https://nextjs.org/docs/app/api-reference/functions/fetch), [Next.js — Data fetching, caching, and revalidating](https://nextjs.org/docs/app/getting-started/fetching-data)
+참고: [Next.js: fetch](https://nextjs.org/docs/app/api-reference/functions/fetch), [Next.js: Data fetching, caching, and revalidating](https://nextjs.org/docs/app/getting-started/fetching-data)
 
 이 모델은 클라이언트의 SWR/React Query가 하던 “요청 키 기반 캐시”를 서버 쪽으로 옮긴 것에 가깝다. 즉 **클라이언트 비동기의 흔한 문제(중복 호출, race condition, 무효화)를 서버 캐시 계층이 대신 다룬다**.
 
@@ -280,15 +280,15 @@ export default function Page() {
 
 `RevenueChart`와 `RecentOrders`가 각각 비동기 fetch를 하더라도, 헤더는 즉시 응답에 실리고 두 패널은 각자 준비되는 대로 채워진다.
 
-브라우저 시점에서는 “HTML이 한꺼번에 오는” 게 아니라 “스트림으로 조각조각 도착”한다. 사용자는 첫 페인트가 빨라지고, 느린 데이터가 전체를 막지 않는다.
+브라우저 시점에서 보면 HTML이 한꺼번에 오지 않고 스트림으로 조각조각 도착한다. 사용자 쪽에서는 첫 페인트가 빨라지고, 느린 데이터가 전체를 막지 않는다.
 
 이 흐름은 결국 1편에서 본 이벤트 루프 모델 위에 다음 한 줄이 더해진 것이다. **“완성된 트리를 한 번에 응답하지 않고, 비동기로 준비되는 조각을 그때그때 흘려보낸다.”** 마이크로태스크 큐 위에서 끝나는 단일 컴포넌트의 비동기가, 페이지 단위에서 “스트리밍”이라는 형태로 다시 나타난다.
 
-참고: [Next.js — Streaming](https://nextjs.org/docs/app/getting-started/linking-and-navigating#streaming)
+참고: [Next.js: Streaming](https://nextjs.org/docs/app/getting-started/linking-and-navigating#streaming)
 
 ---
 
-## Server Actions — 클라이언트에서 호출하는 비동기 서버 함수
+## Server Actions: 클라이언트에서 호출하는 비동기 서버 함수
 
 App Router의 Server Actions는 클라이언트 컴포넌트에서 `await`으로 호출할 수 있는 서버 함수다.
 
@@ -315,9 +315,9 @@ export default function Form() {
 여기서 중요한 비동기 관점은 두 가지다.
 
 - 호출자는 어디까지나 클라이언트이고, 함수 본문은 서버에서 실행된다. 즉 “보이지 않는 네트워크 왕복”이 한 번 끼어 있다.
-- 작업이 끝난 뒤 캐시 무효화(`revalidatePath`, `revalidateTag`)나 redirect를 함께 처리하면, 서버 데이터와 클라이언트 화면의 동기화가 자연스러워진다.
+- 작업이 끝난 뒤 캐시 무효화(`revalidatePath`, `revalidateTag`)나 redirect를 함께 처리하면, 서버 데이터와 클라이언트 화면이 자연스럽게 동기화된다.
 
-참고: [Next.js — Server Actions and Mutations](https://nextjs.org/docs/app/getting-started/updating-data)
+참고: [Next.js: Server Actions and Mutations](https://nextjs.org/docs/app/getting-started/updating-data)
 
 ---
 
@@ -341,7 +341,7 @@ function UserView({ id }) {
 }
 ```
 
-App Router에서는 fetch가 이미 서버에서 캐시되므로 “서버에서 한 번 fetch한 데이터”는 RSC가 다루고, “클라이언트 상호작용으로 자주 갱신되는 데이터”는 SWR/React Query 같은 도구에 위임하는 식의 분업이 자연스럽다.
+App Router에서는 fetch가 이미 서버에서 캐시된다. 그러니 서버에서 한 번 fetch한 데이터는 RSC가 다루고, 클라이언트 상호작용으로 자주 갱신되는 데이터는 SWR이나 React Query 같은 도구에 위임하는 식으로 분업하는 것이 자연스럽다.
 
 말하자면 비동기 데이터의 책임이 두 군데로 나뉜다.
 
@@ -391,11 +391,11 @@ function onChange(next) {
 }
 ```
 
-이 패턴이 “보이는 화면은 그대로, 비동기 작업은 백그라운드” 같은 UX를 가능하게 한다.
+이 패턴을 쓰면 보이는 화면은 그대로 두고 비동기 작업은 백그라운드에서 처리하는 UX를 만들 수 있다.
 
 ### 5. Server Actions에서 캐시 무효화 누락
 
-Server Action으로 데이터를 바꿨는데 화면은 그대로인 경우, 대부분 `revalidatePath`나 `revalidateTag` 호출이 빠진 것이다. 서버 데이터의 진실은 서버 캐시에 있고, 그것이 무효화되지 않으면 RSC는 이전 결과를 그대로 보여준다.
+Server Action으로 데이터를 바꿨는데 화면이 그대로라면, 대부분 `revalidatePath`나 `revalidateTag` 호출이 빠진 경우다. 서버 데이터의 진실은 서버 캐시에 있고, 그것이 무효화되지 않으면 RSC는 이전 결과를 그대로 보여준다.
 
 ```ts
 "use server";
@@ -410,24 +410,24 @@ export async function deletePost(id: string) {
 ## 한 줄로 요약하는 비동기 관점의 React/Next.js
 
 - 클라이언트 컴포넌트의 렌더는 동기다. 비동기는 effect, 이벤트 핸들러, Suspense로 빠진다.
-- Server Components는 `async`가 가능하지만, 이는 “서버에서 데이터 준비를 마치고 결과만 보낸다”는 의미지 클라이언트 렌더가 비동기가 됐다는 뜻이 아니다.
-- Suspense + `use()`는 비동기 데이터를 트리 안에서 다루기 위한 React 자체 모델이다.
+- Server Components는 `async`가 가능하다. 다만 이는 서버에서 데이터 준비를 마치고 결과만 보낸다는 의미이고, 클라이언트 렌더가 비동기가 됐다는 뜻은 아니다.
+- Suspense와 `use()`는 비동기 데이터를 트리 안에서 다루기 위한 React 자체 모델이다.
 - Next.js의 fetch 캐시와 스트리밍은 서버 측 비동기 처리를 추상화한 계층이고, 클라이언트의 SWR/React Query와 책임이 다르다.
 - 결국 모든 비동기는 1편에서 본 이벤트 루프 위에서 돌아간다. React/Next.js는 그 위에 “언제 다시 렌더할지”, “어디서 fetch할지”, “결과를 어떻게 스트리밍할지”를 더한 추상이다.
 
 비동기를 “언제 어디서 일어나는가”와 “어떤 경계에서 결과를 화면에 반영하는가”로 나눠 보는 습관이 들면, React와 Next.js의 새로운 API들도 같은 모델의 변주로 읽힌다.
 
-이전 글: [JavaScript 동기와 비동기 — 이벤트 루프부터 async/await까지](/posts/js-sync-async-basics)
+이전 글: [JavaScript 동기와 비동기: 이벤트 루프부터 async/await까지](/posts/js-sync-async-basics)
 
 ---
 
 ## 참고 문서
 
-- [React — You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
-- [React — Suspense](https://react.dev/reference/react/Suspense)
-- [React — `use`](https://react.dev/reference/react/use)
-- [Next.js — Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
-- [Next.js — fetch](https://nextjs.org/docs/app/api-reference/functions/fetch)
-- [Next.js — Data fetching, caching, and revalidating](https://nextjs.org/docs/app/getting-started/fetching-data)
-- [Next.js — Server Actions and Mutations](https://nextjs.org/docs/app/getting-started/updating-data)
-- [Next.js — Streaming](https://nextjs.org/docs/app/getting-started/linking-and-navigating#streaming)
+- [React: You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
+- [React: Suspense](https://react.dev/reference/react/Suspense)
+- [React: `use`](https://react.dev/reference/react/use)
+- [Next.js: Server and Client Components](https://nextjs.org/docs/app/getting-started/server-and-client-components)
+- [Next.js: fetch](https://nextjs.org/docs/app/api-reference/functions/fetch)
+- [Next.js: Data fetching, caching, and revalidating](https://nextjs.org/docs/app/getting-started/fetching-data)
+- [Next.js: Server Actions and Mutations](https://nextjs.org/docs/app/getting-started/updating-data)
+- [Next.js: Streaming](https://nextjs.org/docs/app/getting-started/linking-and-navigating#streaming)

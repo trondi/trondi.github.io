@@ -1,5 +1,5 @@
 ---
-title: "contain과 content-visibility — 브라우저가 렌더링을 건너뛰는 방법"
+title: "contain과 content-visibility: 브라우저가 렌더링을 건너뛰는 방법"
 date: "2026-04-19"
 summary: "CSS contain과 content-visibility 속성이 브라우저에게 렌더링 범위를 제한하는 힌트를 주어 성능을 높이는 원리와 실무 적용 방법을 정리했다."
 category: "Frontend"
@@ -18,7 +18,7 @@ featured: false
 
 ---
 
-## contain — 렌더링 범위를 명시적으로 제한
+## contain: 렌더링 범위를 명시적으로 제한
 
 `contain` 속성은 요소에 적용 가능한 격리 유형을 지정한다. 브라우저가 해당 요소 밖을 다시 계산하지 않아도 된다는 힌트다.
 
@@ -44,7 +44,7 @@ contain: content;
 contain: strict;
 ```
 
-### 실용적인 사용 — 카드 컴포넌트
+### 실용적인 사용: 카드 컴포넌트
 
 ```css
 .card {
@@ -54,7 +54,7 @@ contain: strict;
 
 `contain: content`를 적용하면:
 - 카드 내부의 레이아웃 변경이 카드 밖 요소들의 reflow를 유발하지 않는다.
-- 카드 내부 요소들이 카드 경계 밖으로 그려질 수 없다 (`overflow: hidden`과 유사하지만 렌더링 성능 측면).
+- 카드 내부 요소들이 카드 경계 밖으로 그려질 수 없다 (`overflow: hidden`과 비슷하지만, 렌더링 성능 측면에서 격리한다).
 - 스크롤 목록에서 한 카드의 내용이 바뀌어도 다른 카드들을 다시 계산하지 않는다.
 
 ```css
@@ -73,7 +73,7 @@ contain: strict;
 
 ---
 
-## content-visibility — 뷰포트 밖 렌더링 건너뛰기
+## content-visibility: 뷰포트 밖 렌더링 건너뛰기
 
 `content-visibility: auto`는 요소가 뷰포트 밖에 있을 때 렌더링 작업(Layout, Paint)을 완전히 건너뛴다. 화면에 보일 때만 렌더링한다.
 
@@ -84,7 +84,7 @@ contain: strict;
 }
 ```
 
-### contain-intrinsic-size — 자리 예약
+### contain-intrinsic-size: 자리 예약
 
 `content-visibility: auto`를 쓰면 렌더링을 건너뛴 요소의 크기가 0이 된다. 스크롤바 크기가 변하거나 다른 요소들이 갑자기 이동하는 CLS(레이아웃 이동)가 발생한다.
 
@@ -102,7 +102,7 @@ contain: strict;
 }
 ```
 
-`auto 800px`는 한 번 렌더링된 후 실제 크기를 기억하고, 다시 화면 밖으로 나가면 그 크기를 유지한다. 초기 추정값(800px)보다 정확하다.
+`auto 800px`는 한 번 렌더링된 뒤 실제 크기를 기억해 둔다. 다시 화면 밖으로 나가면 그 크기를 유지한다. 초기 추정값(800px)보다 정확하다.
 
 ---
 
@@ -124,7 +124,7 @@ contain: strict;
 
 ## contain과 content-visibility의 관계
 
-`content-visibility: auto`는 내부적으로 `contain: strict`와 유사하게 동작한다. 요소가 뷰포트에 들어오면 렌더링하고, 나가면 Layout과 Paint를 건너뛰면서 size containment는 유지한다.
+`content-visibility: auto`는 내부적으로 `contain: strict`와 유사하게 동작한다. 요소가 뷰포트에 들어오면 렌더링한다. 뷰포트에서 나가면 Layout과 Paint를 건너뛰고, size containment는 유지한다.
 
 ---
 
@@ -136,7 +136,7 @@ contain: strict;
 
 ### contain: paint와 overflow
 
-`contain: paint`는 내부 요소가 경계 밖으로 그려지지 않는다. 드롭다운 메뉴, 툴팁처럼 부모 경계를 넘어야 하는 UI에는 사용하면 안 된다.
+`contain: paint`를 쓰면 내부 요소가 경계 밖으로 그려지지 않는다. 드롭다운 메뉴, 툴팁처럼 부모 경계를 넘어야 하는 UI에는 사용하면 안 된다.
 
 ```css
 /* 드롭다운이 있는 컴포넌트에는 주의 */
@@ -170,4 +170,4 @@ contain: strict;
 | `content-visibility: auto` | 뷰포트 밖 렌더링 생략 | 긴 페이지, 스크롤 목록 |
 | `contain-intrinsic-size` | 렌더링 전 크기 예약 | content-visibility와 함께 |
 
-두 속성 모두 **브라우저에게 힌트를 주는 것**이다. 잘못 쓰면 레이아웃 버그나 의도치 않은 클리핑이 생긴다. 적용 전에 실제로 성능 차이가 있는지 측정하는 것이 좋다.
+두 속성 모두 **브라우저에게 힌트를 주는 것**이다. 잘못 쓰면 레이아웃 버그나 의도치 않은 클리핑이 생긴다. 적용하기 전에 실제로 성능 차이가 있는지 측정해 보는 것이 좋다.

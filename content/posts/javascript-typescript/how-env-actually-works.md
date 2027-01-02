@@ -1,7 +1,7 @@
 ---
-title: ".env는 어떻게 동작하는가 — process.env부터 Next.js 빌드 인라이닝까지"
+title: ".env는 어떻게 동작하는가: process.env부터 Next.js 빌드 인라이닝까지"
 date: "2026-04-19"
-summary: ".env 파일을 Node.js가 직접 읽는 게 아니라는 사실부터, Next.js가 빌드 시 환경변수를 코드에 박아넣는 원리까지 — 동작 원리를 한 층씩 뜯어본다."
+summary: ".env 파일을 Node.js가 직접 읽는 게 아니라는 사실부터, Next.js가 빌드 시 환경변수를 코드에 박아넣는 원리까지 한 층씩 뜯어본다."
 category: "JavaScript / TypeScript"
 tags:
   - Environment Variables
@@ -91,7 +91,7 @@ next dev 또는 next build 실행
 
 ---
 
-## NEXT_PUBLIC_의 실체 — 빌드 타임 문자열 치환
+## NEXT_PUBLIC_의 실체: 빌드 타임 문자열 치환
 
 `NEXT_PUBLIC_API_URL`을 코드에서 사용한다고 하자.
 
@@ -168,4 +168,4 @@ Next.js에서 `NEXT_PUBLIC_` 변수가 고정되는 구조는:
 
 > 빌드 시 webpack이 `process.env.NEXT_PUBLIC_FOO` 리터럴을 실제 값으로 치환 → 번들에 상수로 박힘 → 이후 변경 불가
 
-이 두 레이어를 구분하면, "서버 컴포넌트인데 왜 env 변경이 안 먹히지?"라는 혼란의 원인이 명확해진다. 서버/클라이언트가 문제가 아니라, `NEXT_PUBLIC_` 접두사 자체가 "빌드 타임에 인라인"을 의미하기 때문이다.
+이 두 층을 구분하면, "서버 컴포넌트인데 왜 env 변경이 안 먹히지?"라는 혼란의 원인이 명확해진다. 서버/클라이언트가 문제가 아니라, `NEXT_PUBLIC_` 접두사 자체가 "빌드 타임에 인라인"을 의미하기 때문이다.
